@@ -1,0 +1,9 @@
+node_modules/
+web-factcheck/node_modules/
+web-factcheck/dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db
