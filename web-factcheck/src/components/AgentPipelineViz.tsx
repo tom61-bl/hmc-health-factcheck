@@ -1,5 +1,15 @@
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, CheckCircle2, Cpu, FileSearch, HeartHandshake, Loader2 } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
+  FileSearch,
+  HeartHandshake,
+  Loader2,
+} from 'lucide-react';
 import type { AuthoritySource, MascotMood, PipelineStep } from '../types/factcheck';
 import { MascotAvatar } from './MascotCoach';
 
@@ -23,6 +33,18 @@ export function AgentPipelineViz({
   retrievedSources,
   atomicPreview,
 }: AgentPipelineVizProps) {
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  // Auto-expand while running, auto-collapse into sleek 1-line bar when finished so mobile users see result immediately!
+  useEffect(() => {
+    if (isRunning) {
+      setIsExpanded(true);
+    } else {
+      const timer = setTimeout(() => setIsExpanded(false), 380);
+      return () => clearTimeout(timer);
+    }
+  }, [isRunning]);
+
   const activeStep = steps.find((s) => s.status === 'running') ?? steps[steps.length - 1];
   const pipelineMascotMood: MascotMood = !isRunning
     ? 'celebrate'
@@ -35,48 +57,77 @@ export function AgentPipelineViz({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28 }}
-      className="mx-auto mt-5 max-w-6xl rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-xs sm:mt-6 sm:p-5"
+      className="mx-auto mt-4 max-w-6xl rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-xs sm:mt-5 sm:p-4"
     >
-      {/* Header with Live Mascot Mood + Eagle-Eye Scanning */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+      {/* Header with Live Mascot Mood + Auto-Collapse Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
           <div className="relative flex shrink-0 items-center justify-center">
             {isRunning && (
               <span className="animate-eagle-pulse absolute -inset-0.5 rounded-2xl border-2 border-[#0B5AA2]/40 bg-[#EEF6FC]" />
             )}
-            <MascotAvatar mood={pipelineMascotMood} size={46} />
+            <MascotAvatar mood={pipelineMascotMood} size={42} />
           </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-extrabold text-[#0F172A] sm:text-base">
-              双智能体实时循证协作流水线
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xs font-extrabold text-[#0F172A] sm:text-sm">
+              {isRunning
+                ? '双智能体实时循证协作流水线'
+                : `✓ 4 步双 Agent 循证完成（拆解 ${atomicPreview.length} 论断 · 命中 ${retrievedSources.length} 出处）`}
             </h2>
-            <p className="truncate text-xs text-[#475569]">{activeStep?.log ?? '准备就绪'}</p>
+            <p className="truncate text-[11px] text-[#475569] sm:text-xs">
+              {activeStep?.log ?? '准备就绪'}
+            </p>
           </div>
         </div>
 
-        <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold sm:px-3 sm:text-xs ${
-            isRunning
-              ? 'bg-[#EEF6FC] text-[#0B5AA2] ring-1 ring-[#BFDBFE]'
-              : 'bg-[#F0FDF4] text-[#15803D] ring-1 ring-[#BBF7D0]'
-          }`}
-        >
-          {isRunning ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>鹰眼扫描中</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>4 步核查完成</span>
-            </>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              isRunning
+                ? 'bg-[#EEF6FC] text-[#0B5AA2] ring-1 ring-[#BFDBFE]'
+                : 'bg-[#F0FDF4] text-[#15803D] ring-1 ring-[#BBF7D0]'
+            }`}
+          >
+            {isRunning ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>鹰眼扫描中</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>已完成</span>
+              </>
+            )}
+          </span>
+
+          {!isRunning && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-bold text-[#475569] transition hover:bg-[#EEF6FC] hover:text-[#063B70]"
+            >
+              <span>{isExpanded ? '收起' : '展开详情'}</span>
+              {isExpanded ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
           )}
-        </span>
+        </div>
       </div>
 
-      {/* Responsive Grid: compact 2x2 on mobile, 4-in-a-row on desktop */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      {/* Collapsible 4-Step Grid & Live Preview */}
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3 lg:grid-cols-4">
         {steps.map((step) => {
           const Icon = STEP_ICONS[step.id];
           const isStepRunning = step.status === 'running';
@@ -179,6 +230,9 @@ export function AgentPipelineViz({
                 </div>
               </div>
             )}
+          </motion.div>
+        )}
+      </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

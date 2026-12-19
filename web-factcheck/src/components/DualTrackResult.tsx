@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -14,7 +14,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Square,
   Stethoscope,
+  Volume2,
   XCircle,
 } from 'lucide-react';
 import type { CardPosterMode, ClaimStatus, FactCheckResult, WeChatStyleKey } from '../types/factcheck';
@@ -71,6 +73,33 @@ export function DualTrackResult({
   const [mobileTab, setMobileTab] = useState<'mouthpiece' | 'evidence'>('mouthpiece');
   const [copied, setCopied] = useState(false);
   const [highlightedSourceId, setHighlightedSourceId] = useState<number | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [result.query]);
+
+  const handleToggleSpeech = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const spokenText = `${result.verdictBadge}。${result.verdictHeadline}。长辈请记住这三句话：第一，${result.cardSummaryPoints[0] ?? ''}；第二，${result.cardSummaryPoints[1] ?? ''}；第三，${result.cardSummaryPoints[2] ?? ''}。杭州医学院护理青年温馨提醒，科普仅供参考，具体诊疗请遵医嘱。`;
+    const utter = new SpeechSynthesisUtterance(spokenText);
+    utter.lang = 'zh-CN';
+    utter.rate = 0.88; // Elderly-friendly clear pace
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
 
   const isRumor = result.verdict === 'rumor';
   const isScience = result.verdict === 'science';
@@ -197,12 +226,30 @@ export function DualTrackResult({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              onClick={handleToggleSpeech}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-black/20 px-3 py-2 text-xs font-extrabold text-white backdrop-blur-xs transition hover:bg-black/30 sm:px-3.5 sm:text-sm"
+              aria-label="适老化语音播报"
+            >
+              {isSpeaking ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  <span>停止播报</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-4 w-4" />
+                  <span>语音念给爸妈听</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => onOpenCardModal('elder')}
               className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold shadow-sm transition hover:scale-[1.02] active:scale-[0.99] sm:flex-none sm:px-4 sm:text-sm"
               style={{ color: isRumor ? '#D92D20' : isScience ? '#063B70' : '#92400E' }}
             >
               <ImageDown className="h-4 w-4" />
-              <span>{isRumor ? '长辈大字辟谣卡' : '长辈大字科普卡'}</span>
+              <span>{isRumor ? '长辈大字卡' : '长辈科普卡'}</span>
             </button>
             <button
               type="button"
@@ -210,7 +257,7 @@ export function DualTrackResult({
               className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-white/15 px-3.5 py-2 text-xs font-extrabold text-white backdrop-blur-xs transition hover:bg-white/25 sm:flex-none sm:px-4 sm:text-sm"
             >
               <Flame className="h-4 w-4" />
-              <span>晒护谣战报</span>
+              <span>晒战报</span>
             </button>
           </div>
         </div>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AgentPipelineViz } from './components/AgentPipelineViz';
 import { ComplianceModal } from './components/ComplianceModal';
 import { DualTrackResult } from './components/DualTrackResult';
 import { FactCheckCardModal } from './components/FactCheckCardModal';
 import { HeaderBar } from './components/HeaderBar';
+import { QuickQuizModal } from './components/QuickQuizModal';
 import { RumorInputBench } from './components/RumorInputBench';
 import {
   createInitialPipelineSteps,
@@ -28,8 +29,10 @@ const DEFAULT_API_CONFIG: ApiConfig = {
 
 const GUARDED_COUNT_STORAGE_KEY = 'hmc_factcheck_guarded_count';
 const API_CONFIG_STORAGE_KEY = 'hmc_factcheck_api_config_v2';
+const RECENT_QUERIES_STORAGE_KEY = 'hmc_factcheck_recent_queries';
 
 export default function App() {
+  const resultSectionRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState('');
   const [isRunning, setIsRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -40,6 +43,21 @@ export default function App() {
   const [isCardModalOpen, setIsCardModalOpen] = useState(false);
   const [cardModalMode, setCardModalMode] = useState<CardPosterMode>('elder');
   const [isComplianceOpen, setIsComplianceOpen] = useState(false);
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const [recentQueries, setRecentQueries] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_QUERIES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          return parsed.filter((x): x is string => typeof x === 'string').slice(0, 5);
+        }
+      }
+    } catch {
+      // Ignore invalid JSON
+    }
+    return [];
+  });
   const [apiConfig, setApiConfig] = useState<ApiConfig>(() => {
     try {
       const raw = localStorage.getItem(API_CONFIG_STORAGE_KEY);
@@ -79,12 +97,26 @@ export default function App() {
     if (!cleanQuery || isRunning) return;
 
     setQuery(cleanQuery);
+    setRecentQueries((prev) => {
+      const next = [cleanQuery, ...prev.filter((q) => q !== cleanQuery)].slice(0, 5);
+      try {
+        localStorage.setItem(RECENT_QUERIES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
     setIsRunning(true);
     setHasStarted(true);
     setResult(null);
     setRetrievedSources([]);
     setAtomicPreview([]);
     setSteps(createInitialPipelineSteps());
+
+    // Smooth auto-scroll on mobile so users immediately watch pipeline & verdict
+    setTimeout(() => {
+      resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
 
     try {
       const nextResult = await runDualAgentPipeline(cleanQuery, apiConfig, {
@@ -146,27 +178,31 @@ export default function App() {
           query={query}
           isRunning={isRunning}
           activeVerdict={activeVerdict}
+          recentQueries={recentQueries}
           onQueryChange={setQuery}
           onSubmit={handleRunFactCheck}
+          onOpenQuiz={() => setIsQuizOpen(true)}
         />
 
-        {hasStarted && (
-          <AgentPipelineViz
-            steps={steps}
-            isRunning={isRunning}
-            retrievedSources={retrievedSources}
-            atomicPreview={atomicPreview}
-          />
-        )}
+        <div ref={resultSectionRef} className="scroll-mt-16">
+          {hasStarted && (
+            <AgentPipelineViz
+              steps={steps}
+              isRunning={isRunning}
+              retrievedSources={retrievedSources}
+              atomicPreview={atomicPreview}
+            />
+          )}
 
-        {result && (
-          <DualTrackResult
-            result={result}
-            onOpenCardModal={handleOpenCardModal}
-            onOpenApiModal={() => setIsComplianceOpen(true)}
-            onCopySuccess={incrementGuardedCount}
-          />
-        )}
+          {result && (
+            <DualTrackResult
+              result={result}
+              onOpenCardModal={handleOpenCardModal}
+              onOpenApiModal={() => setIsComplianceOpen(true)}
+              onCopySuccess={incrementGuardedCount}
+            />
+          )}
+        </div>
       </main>
 
       <footer
@@ -197,6 +233,13 @@ export default function App() {
         apiConfig={apiConfig}
         onSaveApiConfig={handleSaveApiConfig}
         onClose={() => setIsComplianceOpen(false)}
+      />
+
+      <QuickQuizModal
+        isOpen={isQuizOpen}
+        onClose={() => setIsQuizOpen(false)}
+        onInspectCase={handleRunFactCheck}
+        onQuizComplete={incrementGuardedCount}
       />
     </div>
   );

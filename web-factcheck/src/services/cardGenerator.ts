@@ -1,7 +1,9 @@
+import QRCode from 'qrcode';
 import type { CardPosterMode, FactCheckResult } from '../types/factcheck';
 
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1440;
+const PUBLIC_APP_URL = 'https://tom61-bl.github.io/hmc-health-factcheck/';
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -104,9 +106,9 @@ async function drawSharedFooter(
   ctx.fillRect(0, footerY, CARD_WIDTH, 2);
 
   const logo = await loadImage('./assets/hmc-logo.png');
-  const logoSize = 112;
-  const logoX = 64;
-  const logoY = footerY + 44;
+  const logoSize = 108;
+  const logoX = 56;
+  const logoY = footerY + 46;
 
   if (logo) {
     ctx.save();
@@ -118,18 +120,58 @@ async function drawSharedFooter(
     ctx.restore();
   }
 
-  const textX = logoX + logoSize + 28;
+  // Right-side real scannable QR code
+  const qrSize = 122;
+  const qrX = CARD_WIDTH - qrSize - 56;
+  const qrY = footerY + 26;
+  try {
+    const qrDataUrl = await QRCode.toDataURL(PUBLIC_APP_URL, {
+      width: qrSize * 2,
+      margin: 1,
+      color: {
+        dark: '#063B70',
+        light: '#FFFFFF',
+      },
+    });
+    const qrImg = await loadImage(qrDataUrl);
+    if (qrImg) {
+      drawRoundedRect(ctx, qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 14);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#BFDBFE';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+      ctx.fillStyle = '#063B70';
+      ctx.font = `700 18px ${fontStack}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('扫码免费识谣', qrX + qrSize / 2, qrY + qrSize + 24);
+      ctx.textAlign = 'left';
+    }
+  } catch {
+    // Fallback silently if QR generation fails
+  }
+
+  // Center text constrained to stay well clear of the QR box
+  const textX = logoX + logoSize + 24;
+  const maxTextWidth = qrX - textX - 24;
+
   ctx.fillStyle = '#063B70';
-  ctx.font = `800 32px ${fontStack}`;
-  ctx.fillText('杭州医学院护理青年 · 1925–2026 求真博爱', textX, footerY + 78);
+  ctx.font = `800 30px ${fontStack}`;
+  ctx.fillText('杭州医学院护理青年 · 1925–2026 求真博爱', textX, footerY + 72);
 
   ctx.fillStyle = '#475569';
-  ctx.font = `600 24px ${fontStack}`;
-  ctx.fillText(subtitle, textX, footerY + 118);
+  ctx.font = `600 22px ${fontStack}`;
+  const subLines = wrapChineseText(ctx, subtitle, maxTextWidth, 1);
+  ctx.fillText(subLines[0] ?? subtitle, textX, footerY + 110);
 
   ctx.fillStyle = '#64748B';
-  ctx.font = `500 21px ${fontStack}`;
-  ctx.fillText(disclaimer, textX, footerY + 156);
+  ctx.font = `500 19px ${fontStack}`;
+  const discLines = wrapChineseText(ctx, disclaimer, maxTextWidth, 2);
+  discLines.forEach((line, idx) => {
+    ctx.fillText(line, textX, footerY + 144 + idx * 26);
+  });
 }
 
 async function renderElderCard(result: FactCheckResult): Promise<string> {

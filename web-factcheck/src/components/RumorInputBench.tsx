@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Flame, Loader2, MessageSquareQuote, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Flame, History, Loader2, MessageSquareQuote, RefreshCw, Sparkles, Target, X } from 'lucide-react';
 import { EXTENDED_FACTCHECK_CASES } from '../data/extendedKnowledgeBase';
 import { PRESET_CASES } from '../data/rumorKnowledgeBase';
 import type { PresetCase, Verdict } from '../types/factcheck';
@@ -9,16 +9,20 @@ interface RumorInputBenchProps {
   query: string;
   isRunning: boolean;
   activeVerdict: Verdict | null;
+  recentQueries: string[];
   onQueryChange: (val: string) => void;
   onSubmit: (customQuery?: string) => void;
+  onOpenQuiz: () => void;
 }
 
 export function RumorInputBench({
   query,
   isRunning,
   activeVerdict,
+  recentQueries,
   onQueryChange,
   onSubmit,
+  onOpenQuiz,
 }: RumorInputBenchProps) {
   const isRumor = activeVerdict === 'rumor';
   const isScience = activeVerdict === 'science';
@@ -90,9 +94,20 @@ export function RumorInputBench({
         </p>
       </div>
 
-      {/* Mascot Coach Speech Bubble */}
-      <div className="mb-3.5">
+      {/* Mascot Coach Speech Bubble + 10s Quiz Quick Entry */}
+      <div className="mb-3.5 space-y-2">
         <MascotCoach mood={mascotMood} message={mascotMessage} />
+        <button
+          type="button"
+          onClick={onOpenQuiz}
+          className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-gradient-to-r from-[#FFFBEB] to-white px-3.5 py-2 text-left text-xs font-extrabold text-[#92400E] shadow-2xs transition hover:border-[#F59E0B] active:scale-[0.99]"
+        >
+          <span className="flex items-center gap-1.5">
+            <Target className="h-4 w-4 shrink-0 text-[#D97706]" />
+            <span>🎯 10 秒挑战：测测你的「家族群防谣段位」（3 题快问快答）</span>
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+        </button>
       </div>
 
       {/* Family Group Emergency Input Bench (16px font prevents iOS Safari auto-zoom) */}
@@ -169,6 +184,30 @@ export function RumorInputBench({
           </div>
         </div>
       </form>
+
+      {/* Recent History Pills (App-like quick replay) */}
+      {recentQueries.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B]">
+            <History className="h-3 w-3" />
+            <span>最近查过：</span>
+          </span>
+          {recentQueries.map((item) => (
+            <button
+              key={item}
+              type="button"
+              disabled={isRunning}
+              onClick={() => {
+                onQueryChange(item);
+                onSubmit(item);
+              }}
+              className="max-w-[180px] truncate rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#EEF6FC] hover:text-[#063B70]"
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 8 One-Click Preset Capsules: Mobile-friendly wrap & touch targets */}
       <div className="mt-3.5 space-y-2.5">
