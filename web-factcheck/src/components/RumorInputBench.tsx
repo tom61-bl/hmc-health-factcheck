@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Flame, History, Loader2, MessageSquareQuote, RefreshCw, Sparkles, Target, X } from 'lucide-react';
+import { ArrowRight, History, Loader2, MessageSquareQuote, RefreshCw, Sparkles, X } from 'lucide-react';
 import { EXTENDED_FACTCHECK_CASES } from '../data/extendedKnowledgeBase';
 import { PRESET_CASES } from '../data/rumorKnowledgeBase';
 import type { PresetCase, Verdict } from '../types/factcheck';
@@ -12,8 +12,38 @@ interface RumorInputBenchProps {
   recentQueries: string[];
   onQueryChange: (val: string) => void;
   onSubmit: (customQuery?: string) => void;
-  onOpenQuiz: () => void;
 }
+
+const SHORT_CHIP_LABELS: Record<string, string> = {
+  'vinegar-vessels': '喝醋软化血管',
+  'celery-stop-meds': '芹菜汁停降压药',
+  'starve-cancer': '饿死癌细胞',
+  'diabetes-porridge': '白粥红薯升糖',
+  'overnight-water': '隔夜水致癌',
+  'stroke-bloodletting': '脑梗扎指放血',
+  'hypertension-monitor-salt': '低盐规律测压',
+  'elderly-protein-exercise': '老人补蛋白防摔',
+  'msg-chicken-essence': '鸡精味精致癌',
+  'microwave-cancer': '微波炉辐射',
+  'fishbone-vinegar-rice': '鱼刺吞馒头',
+  'bone-soup-calcium': '骨头汤补钙',
+  'cold-antibiotics': '感冒吃头孢',
+  'egg-cholesterol': '鸡蛋胆固醇',
+  'soy-milk-breast-cancer': '豆浆乳腺癌',
+  'phone-bedside-radiation': '手机放床头',
+  'alkaline-body-soda': '苏打水碱性体质',
+  'alcohol-blush-tea': '喝酒脸红浓茶',
+  'teeth-cleaning-gaps': '洗牙牙缝变大',
+  'lard-vs-veggie-oil': '猪油比植物油好',
+  'spinach-iron': '菠菜红枣补铁',
+  'fever-sweat-alcohol': '发烧捂汗退烧',
+  'leftover-veggies': '隔夜菜致癌',
+  'black-sesame-hair': '黑芝麻黑发',
+  'empty-stomach-milk': '空腹喝牛奶',
+  'walking-knees': '暴走两万步',
+  'flu-vaccine-elderly': '老人打流感疫苗',
+  'daily-water-1500ml': '每日饮水1500ml',
+};
 
 export function RumorInputBench({
   query,
@@ -22,8 +52,8 @@ export function RumorInputBench({
   recentQueries,
   onQueryChange,
   onSubmit,
-  onOpenQuiz,
 }: RumorInputBenchProps) {
+  const [batchIndex, setBatchIndex] = useState(0);
   const isRumor = activeVerdict === 'rumor';
   const isScience = activeVerdict === 'science';
 
@@ -39,19 +69,21 @@ export function RumorInputBench({
     onSubmit(preset.query);
   };
 
-  const [presetPage, setPresetPage] = useState(0);
+  // Interleave red rumors & blue science into compact 5-item single-row batches
   const allRumors = [...PRESET_CASES, ...EXTENDED_FACTCHECK_CASES].filter(
     (p) => p.expectedVerdict === 'rumor',
   );
   const allSciences = [...PRESET_CASES, ...EXTENDED_FACTCHECK_CASES].filter(
     (p) => p.expectedVerdict === 'science',
   );
-  const totalPages = Math.ceil(allRumors.length / 6);
-  const rumorPresets = allRumors.slice(presetPage * 6, presetPage * 6 + 6);
-  const sciencePresets = allSciences.slice(
-    (presetPage * 2) % allSciences.length,
-    ((presetPage * 2) % allSciences.length) + 2,
-  );
+  const totalBatches = Math.ceil(allRumors.length / 4);
+  const batchRumors = allRumors.slice(batchIndex * 4, batchIndex * 4 + 4);
+  const batchScience = allSciences[batchIndex % allSciences.length];
+  const singleRowPresets: PresetCase[] = [
+    ...batchRumors.slice(0, 2),
+    ...(batchScience ? [batchScience] : []),
+    ...batchRumors.slice(2, 4),
+  ];
 
   const mascotMood = isRunning
     ? 'checking'
@@ -62,22 +94,22 @@ export function RumorInputBench({
         : 'welcome';
 
   const mascotMessage = isRunning
-    ? '护小青正在翻国家卫健委指南，顺便帮你琢磨怎么说不伤爸妈面子…'
+    ? '护小青正在飞速核对央视与国家卫健委指南，顺便帮你写高情商嘴替…'
     : isRumor
       ? '警报！这条养生帖很坑人，快滑下去复制【高情商嘴替】温柔拦住爸妈！'
       : isScience
         ? '太棒啦！这次爸妈转的是真科普，快发句高情商夸夸给他们点个赞👍'
-        : '爸妈又往《相亲相爱一家人》转养生神文了？丢给我，3 秒生成不吵架的【亲情嘴替】+ 大字辟谣卡！';
+        : '爸妈又往家族群转养生神文了？丢给我，1 秒生成不吵架的【亲情嘴替】+ 大字卡！';
 
   return (
     <section className="mx-auto max-w-4xl">
-      {/* Relatable Youth Hero */}
-      <div className="mb-4 text-center sm:mb-5">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EEF6FC] px-3 py-1 text-[11px] font-bold text-[#063B70] sm:text-xs">
-          <Sparkles className="h-3.5 w-3.5 text-[#0B5AA2]" />
+      {/* Compact, Airy Mobile Hero */}
+      <div className="mb-3 text-center sm:mb-4">
+        <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EEF6FC] px-3 py-0.5 text-[11px] font-bold text-[#063B70] sm:text-xs">
+          <Sparkles className="h-3 w-3 text-[#0B5AA2]" />
           <span>第九届全国大学生网络文化节 · 专治家族群养生谣言</span>
         </div>
-        <h1 className="text-[22px] font-black leading-tight tracking-tight text-[#0F172A] sm:text-3xl">
+        <h1 className="text-xl font-black leading-tight tracking-tight text-[#0F172A] sm:text-3xl">
           不吵架劝住爸妈的
           <span
             className={
@@ -89,28 +121,14 @@ export function RumorInputBench({
             高情商亲情嘴替
           </span>
         </h1>
-        <p className="mx-auto mt-1.5 max-w-2xl text-xs leading-relaxed text-[#475569] sm:text-sm">
-          杭州医学院护理循证指南兜底，既拆穿伪科学，更帮你把“硬邦邦的辟谣”翻译成爸妈爱听的话和大字图。
-        </p>
       </div>
 
-      {/* Mascot Coach Speech Bubble + 10s Quiz Quick Entry */}
-      <div className="mb-3.5 space-y-2">
-        <MascotCoach mood={mascotMood} message={mascotMessage} />
-        <button
-          type="button"
-          onClick={onOpenQuiz}
-          className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-gradient-to-r from-[#FFFBEB] to-white px-3.5 py-2 text-left text-xs font-extrabold text-[#92400E] shadow-2xs transition hover:border-[#F59E0B] active:scale-[0.99]"
-        >
-          <span className="flex items-center gap-1.5">
-            <Target className="h-4 w-4 shrink-0 text-[#D97706]" />
-            <span>🎯 10 秒挑战：测测你的「家族群防谣段位」（3 题快问快答）</span>
-          </span>
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
-        </button>
+      {/* Mascot Coach Speech Bubble */}
+      <div className="mb-3">
+        <MascotCoach mood={mascotMood} message={mascotMessage} compact />
       </div>
 
-      {/* Family Group Emergency Input Bench (16px font prevents iOS Safari auto-zoom) */}
+      {/* Family Group Input Bench (16px font prevents iOS Safari auto-zoom) */}
       <form onSubmit={handleFormSubmit} className="relative">
         <div
           className={`rounded-2xl border bg-white p-2.5 shadow-sm transition-all sm:p-3 ${
@@ -133,14 +151,14 @@ export function RumorInputBench({
                   }
                 }
               }}
-              placeholder="粘贴爸妈刚转进群里的健康说法，例如：喝醋能软化血管，每天早晚喝两勺陈醋…"
-              className="w-full resize-none bg-transparent text-base leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
+              placeholder="粘贴家族群里的健康说法，例如：喝醋能软化血管、鸡精对身体有害…"
+              className="w-full resize-none bg-transparent text-base leading-snug text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
             />
             {query && !isRunning && (
               <button
                 type="button"
                 onClick={() => onQueryChange('')}
-                className="mt-0.5 rounded-lg p-1.5 text-[#94A3B8] transition hover:bg-[#F1F5F9] hover:text-[#475569]"
+                className="mt-0.5 rounded-lg p-1 text-[#94A3B8] transition hover:bg-[#F1F5F9] hover:text-[#475569]"
                 aria-label="清空输入"
               >
                 <X className="h-4 w-4" />
@@ -148,22 +166,22 @@ export function RumorInputBench({
             )}
           </div>
 
-          <div className="mt-2.5 flex flex-col gap-2.5 border-t border-[#F1F5F9] pt-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center justify-center gap-4 text-xs text-[#64748B] sm:justify-start">
-              <span className="inline-flex items-center gap-1.5">
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2">
+            <div className="flex items-center gap-3 text-[11px] text-[#64748B] sm:text-xs">
+              <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-[#D92D20]" />
-                谣言切警示红
+                谣言警示红
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-[#0B5AA2]" />
-                科学亮杭医蓝
+                科学杭医蓝
               </span>
             </div>
 
             <button
               type="submit"
               disabled={!query.trim() || isRunning}
-              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold text-white shadow-xs transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm ${
                 isRumor
                   ? 'bg-[#D92D20] hover:bg-[#B91C1C]'
                   : 'bg-[#0B5AA2] hover:bg-[#063B70]'
@@ -172,11 +190,11 @@ export function RumorInputBench({
               {isRunning ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>正在生成亲情嘴替…</span>
+                  <span>极速核查中…</span>
                 </>
               ) : (
                 <>
-                  <span>一键识谣 + 生成嘴替</span>
+                  <span>识谣 + 生成嘴替</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -185,12 +203,57 @@ export function RumorInputBench({
         </div>
       </form>
 
-      {/* Recent History Pills (App-like quick replay) */}
+      {/* Single-Row Horizontal Swipeable Quick-Try Rail (~42px total height!) */}
+      <div className="mt-2.5 flex items-center gap-1.5">
+        <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+          <span className="shrink-0 text-[11px] font-bold text-[#64748B]">试试：</span>
+          {singleRowPresets.map((preset) => {
+            const isRed = preset.expectedVerdict === 'rumor';
+            const isSelected = query === preset.query;
+            const label = SHORT_CHIP_LABELS[preset.id] ?? preset.shortTitle.slice(0, 8);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={isRunning}
+                onClick={() => handlePresetClick(preset)}
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] disabled:opacity-50 ${
+                  isSelected
+                    ? isRed
+                      ? 'border-[#D92D20] bg-[#FEF2F2] text-[#991B1B]'
+                      : 'border-[#0B5AA2] bg-[#EEF6FC] text-[#063B70]'
+                    : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#BFDBFE] hover:bg-[#F8FAFC]'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    isRed ? 'bg-[#D92D20]' : 'bg-[#0B5AA2]'
+                  }`}
+                />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          disabled={isRunning}
+          onClick={() => setBatchIndex((prev) => (prev + 1) % totalBatches)}
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EEF6FC] px-2.5 text-[11px] font-bold text-[#0B5AA2] transition hover:bg-[#DBEAFE] active:scale-[0.97]"
+          aria-label="换一批热门话题"
+        >
+          <RefreshCw className="h-3 w-3" />
+          <span>换一批</span>
+        </button>
+      </div>
+
+      {/* Compact 1-Line Recent History Rail (only if user has searched) */}
       {recentQueries.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B]">
+        <div className="no-scrollbar mt-1.5 flex items-center gap-1.5 overflow-x-auto">
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#94A3B8]">
             <History className="h-3 w-3" />
-            <span>最近查过：</span>
+            <span>最近：</span>
           </span>
           {recentQueries.map((item) => (
             <button
@@ -201,77 +264,13 @@ export function RumorInputBench({
                 onQueryChange(item);
                 onSubmit(item);
               }}
-              className="max-w-[180px] truncate rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#EEF6FC] hover:text-[#063B70]"
+              className="max-w-[140px] shrink-0 truncate rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] transition hover:bg-[#EEF6FC] hover:text-[#063B70]"
             >
               {item}
             </button>
           ))}
         </div>
       )}
-
-      {/* 8 One-Click Preset Capsules: Mobile-friendly wrap & touch targets */}
-      <div className="mt-3.5 space-y-2.5">
-        <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 text-xs font-bold text-[#991B1B]">
-              <Flame className="h-3.5 w-3.5 text-[#D92D20]" />
-              <span>家族群高频坑爹谣言（库内共 {allRumors.length + allSciences.length} 大专题，点一下测红态）：</span>
-            </div>
-            <button
-              type="button"
-              disabled={isRunning}
-              onClick={() => setPresetPage((prev) => (prev + 1) % totalPages)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E2E8F0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0B5AA2] transition hover:border-[#BFDBFE] hover:bg-[#EEF6FC]"
-            >
-              <RefreshCw className="h-3 w-3" />
-              <span>换一批热谣</span>
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            {rumorPresets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                disabled={isRunning}
-                onClick={() => handlePresetClick(preset)}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-[0.98] disabled:opacity-50 ${
-                  query === preset.query
-                    ? 'border-[#D92D20] bg-[#FEF2F2] text-[#991B1B] shadow-2xs'
-                    : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#FECACA] hover:bg-[#FEF2F2]/70 hover:text-[#991B1B]'
-                }`}
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#D92D20]" />
-                <span>{preset.shortTitle}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-1.5 flex items-center gap-1 text-xs font-bold text-[#063B70]">
-            <Sparkles className="h-3.5 w-3.5 text-[#0B5AA2]" />
-            <span>值得夸夸爸妈的真科普（点一下测蓝态）：</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            {sciencePresets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                disabled={isRunning}
-                onClick={() => handlePresetClick(preset)}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-[0.98] disabled:opacity-50 ${
-                  query === preset.query
-                    ? 'border-[#0B5AA2] bg-[#EEF6FC] text-[#063B70] shadow-2xs'
-                    : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#BFDBFE] hover:bg-[#EEF6FC]/80 hover:text-[#063B70]'
-                }`}
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#0B5AA2]" />
-                <span>{preset.shortTitle}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
     </section>
   );
 }

@@ -389,18 +389,18 @@ export async function runDualAgentPipeline(
   let steps = createInitialPipelineSteps();
   const retrieval = retrieveEvidence(query);
 
-  // Step 1: Atomic Claim Decomposition
+  // Step 1: Atomic Claim Decomposition (snappy 160ms)
   steps = updateStepList(steps, 'atomic', {
     status: 'running',
-    log: '正在按 OpenFactVerification 协议拆解独立原子论断…',
+    log: '正在按 OpenFactVerification 协议拆解原子论断…',
   });
   callbacks.onStepUpdate(steps);
-  await sleep(420);
+  await sleep(160);
 
   callbacks.onAtomicPreview(retrieval.atomicSegments);
   steps = updateStepList(steps, 'atomic', {
     status: 'done',
-    log: `已拆解 ${retrieval.atomicSegments.length} 条独立原子论断，移交 RAG 检索引擎`,
+    log: `已拆解 ${retrieval.atomicSegments.length} 条原子论断 → 移交 RAG`,
   });
   callbacks.onStepUpdate(steps);
 
@@ -408,8 +408,8 @@ export async function runDualAgentPipeline(
   steps = updateStepList(steps, 'rag', {
     status: 'running',
     log: retrieval.matchedCase
-      ? '正在检索央视网、国家卫健委、中疾控、三甲医院与丁香医生循证库…'
-      : '本地 22 专题未直接命中，正在尝试实时检索开放医学文献与联网引擎…',
+      ? '正在检索央视网 / 国家卫健委 / 疾控 / 三甲医院循证库…'
+      : '本地 22 专题未命中，尝试实时检索开放医学文献与联网引擎…',
   });
   callbacks.onStepUpdate(steps);
 
@@ -420,7 +420,7 @@ export async function runDualAgentPipeline(
       activeSources = liveLiterature;
     }
   } else {
-    await sleep(500);
+    await sleep(200);
   }
 
   callbacks.onSourcesRetrieved(activeSources);
@@ -428,15 +428,14 @@ export async function runDualAgentPipeline(
     status: 'done',
     log:
       activeSources.length > 0
-        ? `命中 ${activeSources.length} 份权威循证出处，准备进入双 Agent 核验`
+        ? `命中 ${activeSources.length} 份权威循证出处 → 移交 Agent 1`
         : apiConfig.apiKey.trim()
-          ? '本地库未命中，已移交免费在线大模型开启实时联网循证核查'
-          : '未命中本地条目且未配置在线 Key，启动防幻觉诚实提示',
+          ? '本地库未命中，已移交免费在线大模型实时联网核查'
+          : '未命中本地条目且未配置在线 Key，启动防幻觉提示',
   });
   callbacks.onStepUpdate(steps);
 
   // Step 3: Agent 1 — Evidence Verification
-  // If local KB missed AND user configured a free API key, ALWAYS call live API automatically!
   const shouldUseLiveApi =
     Boolean(apiConfig.apiKey.trim()) &&
     (apiConfig.mode === 'live' || !retrieval.matchedCase);
@@ -444,8 +443,8 @@ export async function runDualAgentPipeline(
   steps = updateStepList(steps, 'agent1', {
     status: 'running',
     log: shouldUseLiveApi
-      ? `正在调用 ${apiConfig.model}${apiConfig.enableWebSearch ? '（实时联网搜索）' : ''} 执行循证核查…`
-      : 'Agent 1 正在逐条比对病理机制与权威实测数据，杜绝幻觉引用…',
+      ? `正在调用 ${apiConfig.model}${apiConfig.enableWebSearch ? '（实时联网）' : ''} 循证核查…`
+      : 'Agent 1 正在比对生理机制与权威实测数据…',
   });
   callbacks.onStepUpdate(steps);
 
@@ -457,7 +456,7 @@ export async function runDualAgentPipeline(
       liveResult = null;
     }
   } else {
-    await sleep(560);
+    await sleep(220);
   }
 
   const finalVerdict = liveResult
@@ -470,24 +469,24 @@ export async function runDualAgentPipeline(
     status: 'done',
     log:
       finalVerdict === 'rumor'
-        ? '判定完成：识别为【伪科学/高危谣言】，触发警示红预警主题'
+        ? '判定【伪科学/高危谣言】→ 点亮警示红主题'
         : finalVerdict === 'science'
-          ? '判定完成：识别为【科学可信建议】，点亮清朗杭医蓝主题'
-          : '判定完成：本地库未收录，诚实标注【冷门待核实】',
+          ? '判定【科学可信建议】→ 点亮清朗杭医蓝主题'
+          : '判定【冷门待核实】→ 严守零幻觉底线',
   });
   callbacks.onStepUpdate(steps);
 
   // Step 4: Agent 2 — Empathy & Family Translation
   steps = updateStepList(steps, 'agent2', {
     status: 'running',
-    log: 'Agent 2 正在生成硬刚翻车对比 + 3 种高情商微信沟通话术与大字要点…',
+    log: 'Agent 2 正在生成硬刚反差对比 + 3 风格高情商微信嘴替…',
   });
   callbacks.onStepUpdate(steps);
-  await sleep(460);
+  await sleep(180);
 
   steps = updateStepList(steps, 'agent2', {
     status: 'done',
-    log: '已生成子女撒娇 / 杭医背书 / 生活比喻 3 套话术，并就绪双轨海报数据',
+    log: '3 风格嘴替 + 1080×1440 双轨二维码海报已就绪',
   });
   callbacks.onStepUpdate(steps);
 

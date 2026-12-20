@@ -4,7 +4,6 @@ import { ComplianceModal } from './components/ComplianceModal';
 import { DualTrackResult } from './components/DualTrackResult';
 import { FactCheckCardModal } from './components/FactCheckCardModal';
 import { HeaderBar } from './components/HeaderBar';
-import { QuickQuizModal } from './components/QuickQuizModal';
 import { RumorInputBench } from './components/RumorInputBench';
 import {
   createInitialPipelineSteps,
@@ -43,7 +42,7 @@ export default function App() {
   const [isCardModalOpen, setIsCardModalOpen] = useState(false);
   const [cardModalMode, setCardModalMode] = useState<CardPosterMode>('elder');
   const [isComplianceOpen, setIsComplianceOpen] = useState(false);
-  const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [recentQueries, setRecentQueries] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(RECENT_QUERIES_STORAGE_KEY);
@@ -109,14 +108,17 @@ export default function App() {
     setIsRunning(true);
     setHasStarted(true);
     setResult(null);
+    setElapsedMs(null);
     setRetrievedSources([]);
     setAtomicPreview([]);
     setSteps(createInitialPipelineSteps());
 
+    const startAt = performance.now();
+
     // Smooth auto-scroll on mobile so users immediately watch pipeline & verdict
     setTimeout(() => {
       resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 120);
+    }, 90);
 
     try {
       const nextResult = await runDualAgentPipeline(cleanQuery, apiConfig, {
@@ -124,6 +126,7 @@ export default function App() {
         onSourcesRetrieved: (sources) => setRetrievedSources(sources),
         onAtomicPreview: (claims) => setAtomicPreview(claims),
       });
+      setElapsedMs(Math.round(performance.now() - startAt));
       setResult(nextResult);
       incrementGuardedCount();
     } finally {
@@ -181,7 +184,6 @@ export default function App() {
           recentQueries={recentQueries}
           onQueryChange={setQuery}
           onSubmit={handleRunFactCheck}
-          onOpenQuiz={() => setIsQuizOpen(true)}
         />
 
         <div ref={resultSectionRef} className="scroll-mt-16">
@@ -189,6 +191,7 @@ export default function App() {
             <AgentPipelineViz
               steps={steps}
               isRunning={isRunning}
+              elapsedMs={elapsedMs}
               retrievedSources={retrievedSources}
               atomicPreview={atomicPreview}
             />
@@ -233,13 +236,6 @@ export default function App() {
         apiConfig={apiConfig}
         onSaveApiConfig={handleSaveApiConfig}
         onClose={() => setIsComplianceOpen(false)}
-      />
-
-      <QuickQuizModal
-        isOpen={isQuizOpen}
-        onClose={() => setIsQuizOpen(false)}
-        onInspectCase={handleRunFactCheck}
-        onQuizComplete={incrementGuardedCount}
       />
     </div>
   );
