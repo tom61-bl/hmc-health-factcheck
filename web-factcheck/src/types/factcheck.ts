@@ -73,6 +73,8 @@ export interface FactCheckResult {
   contrast: BluntContrastData;
   cardSummaryPoints: string[];
   engineMode: 'demo' | 'live-api';
+  matchType?: 'exact' | 'topic-matched' | 'uncertain' | 'live-api';
+  matchNote?: string;
   matchedCaseId?: string;
   checkedAt: string;
 }

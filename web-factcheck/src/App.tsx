@@ -9,6 +9,7 @@ import {
   createInitialPipelineSteps,
   runDualAgentPipeline,
 } from './services/agentOrchestrator';
+import { ALL_FACTCHECK_CASES } from './services/ragEngine';
 import type {
   ApiConfig,
   AuthoritySource,
@@ -218,7 +219,7 @@ export default function App() {
             杭州医学院护理专业 · 《“护”眼识谣》1925–2026 求真博爱
           </span>
           <span className="hidden sm:inline">·</span>
-          <span>已收录 22 大高频家族群健康专题 · 央视网 / 国家卫健委 / 疾控 / 三甲医院 / 丁香医生实证（AI 辅助科普不替代临床诊疗）</span>
+          <span>内置 {ALL_FACTCHECK_CASES.length} 大高频循证专题 · 杭州医学院护理专业背书（AI 辅助科普不替代临床诊疗）</span>
         </div>
       </footer>
 

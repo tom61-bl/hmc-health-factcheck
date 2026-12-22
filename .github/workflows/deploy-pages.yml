@@ -32,6 +32,10 @@ jobs:
         working-directory: web-factcheck
         run: npm ci
 
+      - name: Run automated regression & guardrail tests
+        working-directory: web-factcheck
+        run: npm test
+
       - name: Build production bundle
         working-directory: web-factcheck
         run: npm run build

@@ -43,6 +43,8 @@ const SHORT_CHIP_LABELS: Record<string, string> = {
   'walking-knees': '暴走两万步',
   'flu-vaccine-elderly': '老人打流感疫苗',
   'daily-water-1500ml': '每日饮水1500ml',
+  'grapefruit-bp-meds': '高血压吃柚子禁忌',
+  'cephalosporin-alcohol': '吃头孢喝酒禁忌',
 };
 
 export function RumorInputBench({
@@ -103,14 +105,14 @@ export function RumorInputBench({
 
   return (
     <section className="mx-auto max-w-4xl">
-      {/* Compact, Airy Mobile Hero */}
+      {/* Compact, Airy Mobile Hero — Mouthpiece First, HMC Evidence as Trust Endorsement */}
       <div className="mb-3 text-center sm:mb-4">
         <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EEF6FC] px-3 py-0.5 text-[11px] font-bold text-[#063B70] sm:text-xs">
           <Sparkles className="h-3 w-3 text-[#0B5AA2]" />
-          <span>第九届全国大学生网络文化节 · 专治家族群养生谣言</span>
+          <span>杭州医学院护理循证兜底 · 专治家族群养生谣言</span>
         </div>
         <h1 className="text-xl font-black leading-tight tracking-tight text-[#0F172A] sm:text-3xl">
-          不吵架劝住爸妈的
+          爸妈又转养生帖？1 秒生成
           <span
             className={
               isRumor
@@ -118,7 +120,7 @@ export function RumorInputBench({
                 : 'ml-1 text-[#0B5AA2] theme-surface-transition'
             }
           >
-            高情商亲情嘴替
+            不吵架的亲情嘴替
           </span>
         </h1>
       </div>
@@ -151,7 +153,7 @@ export function RumorInputBench({
                   }
                 }
               }}
-              placeholder="粘贴家族群里的健康说法，例如：喝醋能软化血管、鸡精对身体有害…"
+              placeholder="粘贴爸妈刚转进家族群的说法，例如：高血压能吃柚子吗、喝醋软化血管…"
               className="w-full resize-none bg-transparent text-base leading-snug text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
             />
             {query && !isRunning && (
@@ -194,7 +196,7 @@ export function RumorInputBench({
                 </>
               ) : (
                 <>
-                  <span>识谣 + 生成嘴替</span>
+                  <span>生成不吵架嘴替</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}

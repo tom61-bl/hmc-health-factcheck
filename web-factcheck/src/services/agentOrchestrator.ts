@@ -6,7 +6,39 @@ import type {
   PipelineStep,
   PipelineStepId,
 } from '../types/factcheck';
-import { retrieveEvidence } from './ragEngine';
+import { ALL_FACTCHECK_CASES, retrieveEvidence } from './ragEngine';
+
+/**
+ * Normalizes source IDs in a FactCheckResult to sequential [1], [2], [3]...
+ * and updates all inline [n] citations in medicalAnalysis and atomicClaims.
+ */
+export function normalizeCitations(result: FactCheckResult): FactCheckResult {
+  const idMap = new Map<number, number>();
+  const normalizedSources = result.sources.map((src, idx) => {
+    const nextId = idx + 1;
+    idMap.set(src.id, nextId);
+    return { ...src, id: nextId };
+  });
+
+  const normalizedClaims = result.atomicClaims.map((claim) => ({
+    ...claim,
+    citationIds: claim.citationIds
+      .map((oldId) => idMap.get(oldId))
+      .filter((n): n is number => typeof n === 'number'),
+  }));
+
+  const normalizedAnalysis = result.medicalAnalysis.replace(/\[(\d+)\]/g, (_, rawNum) => {
+    const mapped = idMap.get(Number(rawNum));
+    return mapped ? `[${mapped}]` : '';
+  });
+
+  return {
+    ...result,
+    sources: normalizedSources,
+    atomicClaims: normalizedClaims,
+    medicalAnalysis: normalizedAnalysis,
+  };
+}
 
 export interface OrchestratorCallbacks {
   onStepUpdate: (steps: PipelineStep[]) => void;
@@ -132,7 +164,6 @@ function buildUncertainResult(
             keyMetric: '拒绝大模型幻觉编造 · 建议接入免费联网 API',
             snippet:
               '涉及冷门偏方、具体药物调整或个体化营养方案时，应以正规医院执业医师及权威医学指南为准；点击右上角“设置”填入免费智谱 GLM-4-Flash Key 即可解锁全网任意冷门题实时联网核查。',
-            url: 'https://www.nhc.gov.cn/',
           },
         ];
 
@@ -140,7 +171,7 @@ function buildUncertainResult(
     query,
     verdict: 'uncertain',
     verdictBadge: '冷门待核实 · 可开免费联网搜',
-    verdictHeadline: '本地 22 专题库暂未收录该冷门说法！拒绝胡编，可一键开启免费智谱联网实时核查。',
+    verdictHeadline: `本地 ${ALL_FACTCHECK_CASES.length} 专题库暂未收录该说法！严守医学底线拒绝硬凑，可一键开启免费联网核查。`,
     riskOrTrustLevel: 3,
     riskLabel: '待联网核实 ★★★☆☆',
     category: '循证防幻觉底线',
@@ -149,11 +180,11 @@ function buildUncertainResult(
       text: seg,
       status: 'unverified',
       explanation:
-        '当前离线 22 大高频专题库未直接收录该冷门词条。为杜绝 AI 幻觉编造，系统诚实提示待核实；填入免费智谱 GLM-4-Flash API Key 后即可对任意冷门题实时联网循证！',
+        `当前离线 ${ALL_FACTCHECK_CASES.length} 大高频专题库未直接收录该说法。为杜绝错误匹配或 AI 幻觉编造，系统诚实提示待核实；填入免费智谱 GLM-4-Flash Key 后即可对任意问题实时联网循证。`,
       citationIds: [safeSources[0].id],
     })),
     medicalAnalysis:
-      '本系统严格遵循 VerifyAI 零幻觉原则：在纯离线演示模式下，面对 22 大高频家族群专题以外的冷门长尾问题，Agent 1 绝不编造虚假论文或强行下结论 [1]。你可以点击下方按钮 10 秒免费配置「智谱 GLM-4-Flash（官方免费 + 支持实时联网搜索）」，以后无论输入多冷门的养生偏方都能实时联网给出循证解答与高情商微信嘴替！',
+      `本系统严格遵循“宁可诚实存疑，绝不错误自信”的医疗安全底线：您的提问未命中本地 ${ALL_FACTCHECK_CASES.length} 大高频循证专题库，Agent 1 拒绝强行套用无关结论或编造文献 [1]。建议点击下方按钮配置免费「智谱 GLM-4-Flash（支持实时联网搜索）」，或携带具体用药与检查单咨询正规医院执业医师。`,
     nursingTip:
       '杭医护理贴士：面对尚未查到权威定论的偏方，请牢记“三不原则”——不替代正规药物、不买三无高价神药、不盲目转发家族群。',
     sources: safeSources,
@@ -195,6 +226,8 @@ function buildUncertainResult(
       socialShareHook: '遇到冷门健康偏方也不瞎编，帮爸妈稳妥守住健康底线！',
     },
     engineMode: 'demo',
+    matchType: 'uncertain',
+    matchNote: `本地 ${ALL_FACTCHECK_CASES.length} 专题库暂未收录该表述，已按您的原句切分并诚实降级`,
     checkedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
   };
 }
@@ -409,7 +442,7 @@ export async function runDualAgentPipeline(
     status: 'running',
     log: retrieval.matchedCase
       ? '正在检索央视网 / 国家卫健委 / 疾控 / 三甲医院循证库…'
-      : '本地 22 专题未命中，尝试实时检索开放医学文献与联网引擎…',
+      : `本地 ${ALL_FACTCHECK_CASES.length} 专题未命中，尝试实时检索开放医学文献与联网引擎…`,
   });
   callbacks.onStepUpdate(steps);
 
@@ -491,18 +524,29 @@ export async function runDualAgentPipeline(
   callbacks.onStepUpdate(steps);
 
   if (liveResult) {
-    return liveResult;
+    return normalizeCitations({
+      ...liveResult,
+      matchType: 'live-api',
+      matchNote: `由在线模型 ${apiConfig.model}${apiConfig.enableWebSearch ? '（实时联网）' : ''} 针对您的原句实时生成`,
+    });
   }
 
   if (retrieval.matchedCase) {
-    return {
+    return normalizeCitations({
       ...retrieval.matchedCase.result,
       query,
       engineMode: 'demo',
+      matchType: retrieval.matchType,
+      matchNote:
+        retrieval.matchType === 'exact'
+          ? `精确命中内置循证专题《${retrieval.matchedCase.shortTitle}》`
+          : `已为您匹配相关循证专题《${retrieval.matchedCase.shortTitle}》（以下核查要点来自该专题权威口径）`,
       matchedCaseId: retrieval.matchedCase.id,
       checkedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
-    };
+    });
   }
 
-  return buildUncertainResult(query, retrieval.atomicSegments, activeSources);
+  return normalizeCitations(
+    buildUncertainResult(query, retrieval.atomicSegments, activeSources),
+  );
 }

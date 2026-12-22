@@ -83,11 +83,10 @@ export const GLOBAL_AUTHORITY_LIBRARY: AuthoritySource[] = [
     title: '成人糖尿病食养指南（主食定量与薯类换算）',
     organization: '国家卫生健康委员会办公厅',
     year: '2023',
-    tag: '国家卫健委',
+    tag: '权威食养共识',
     keyMetric: '烤红薯 GI 可超 90 · 须等量扣减米饭',
     snippet:
       '国家卫健委食养指南及临床营养数据显示：蒸煮红薯 GI 约 54，但烤红薯因糊化浓缩 GI 可超 90；薯类本质为高碳水主食，糖友食用必须等量扣减米面主食，并遵循“先蔬菜蛋白、后主食”顺序。',
-    url: 'https://www.nhc.gov.cn/',
   },
   {
     id: 9,
@@ -127,11 +126,10 @@ export const GLOBAL_AUTHORITY_LIBRARY: AuthoritySource[] = [
     title: '老年人肌少症防控干预：抗阻运动与营养联合共识',
     organization: '中华医学会老年医学分会 · 丁香园临床共识',
     year: '2023',
-    tag: '临床专家共识',
+    tag: '权威专家共识',
     keyMetric: '每周 2–3 次抗阻 · 每组 8–10 次',
     snippet:
       '专家共识与临床研究表明：单纯散步不足以逆转肌衰减，建议每周坚持 2–3 次抗阻训练（坐姿起立、弹力带等，2–3 组×8–10 次），联合充足优质蛋白与维生素 D 补充，可显著降低跌倒风险。',
-    url: 'https://www.nhc.gov.cn/',
   },
   {
     id: 13,

@@ -227,7 +227,7 @@ export function DualTrackResult({
             <button
               type="button"
               onClick={handleToggleSpeech}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-black/20 px-3 py-2 text-xs font-extrabold text-white backdrop-blur-xs transition hover:bg-black/30 sm:px-3.5 sm:text-sm"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-black/20 px-3 py-2 text-xs font-extrabold text-white backdrop-blur-xs transition hover:bg-black/30 sm:flex-none sm:px-3.5 sm:text-sm"
               aria-label="适老化语音播报"
             >
               {isSpeaking ? (
@@ -245,7 +245,7 @@ export function DualTrackResult({
             <button
               type="button"
               onClick={() => onOpenCardModal('elder')}
-              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold shadow-sm transition hover:scale-[1.02] active:scale-[0.99] sm:flex-none sm:px-4 sm:text-sm"
+              className="hidden min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-extrabold shadow-sm transition hover:scale-[1.02] active:scale-[0.99] lg:inline-flex"
               style={{ color: isRumor ? '#D92D20' : isScience ? '#063B70' : '#92400E' }}
             >
               <ImageDown className="h-4 w-4" />
@@ -254,10 +254,10 @@ export function DualTrackResult({
             <button
               type="button"
               onClick={() => onOpenCardModal('youth')}
-              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-white/15 px-3.5 py-2 text-xs font-extrabold text-white backdrop-blur-xs transition hover:bg-white/25 sm:flex-none sm:px-4 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-white/15 px-3 py-2 text-xs font-extrabold text-white backdrop-blur-xs transition hover:bg-white/25 sm:px-4 sm:text-sm"
             >
               <Flame className="h-4 w-4" />
-              <span>晒战报</span>
+              <span>晒护谣战报</span>
             </button>
           </div>
         </div>
@@ -314,10 +314,10 @@ export function DualTrackResult({
                 </span>
                 <div>
                   <h3 className="text-sm font-extrabold text-[#0F172A] sm:text-base">
-                    求真 · 原子论断逐条拆解
+                    求真 · 循证要点拆解
                   </h3>
                   <p className="text-xs text-[#64748B]">
-                    Agent 1 拆解 {result.atomicClaims.length} 条可独立验证论断，逐条核验
+                    {result.matchNote ?? `Agent 1 拆解 ${result.atomicClaims.length} 条核验要点`}
                   </p>
                 </div>
               </div>
@@ -645,8 +645,8 @@ export function DualTrackResult({
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="mt-4 space-y-2.5">
+            {/* Desktop Action Buttons (hidden on < lg because Mobile Sticky Bottom Bar handles Copy + Export cleanly without duplication!) */}
+            <div className="mt-4 hidden space-y-2.5 lg:block">
               <button
                 type="button"
                 onClick={handleCopyWeChat}

@@ -126,22 +126,20 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '味精、鸡精加热会致癌？权威专家实证辟谣',
         organization: '央视网（CCTV）· 科学辟谣',
         year: '2024',
-        tag: '央视权威辟谣',
+        tag: '权威科普共识',
         keyMetric: 'WHO 评估安全 · 焦谷氨酸钠不致癌',
         snippet:
           '味精以玉米、大米等粮食发酵制得，120℃ 以上生成的焦谷氨酸钠仅降低鲜味，无致癌毒性；正常烹饪放心食用。',
-        url: 'https://www.cctv.com/',
       },
       {
         id: 102,
         title: '鸡精和味精哪个更健康？关键看隐形钠含量',
         organization: '丁香医生 · 中国疾控中心营养所共识',
         year: '2024',
-        tag: '丁香医生共识',
+        tag: '权威科普共识',
         keyMetric: '1g 味精含钠 ≈ 1/3g 食盐',
         snippet:
           '鸡精味精本身无毒，但含有钠离子；高血压患者使用鸡精提鲜时，同步减少食盐用量即可兼顾美味与每日限盐 <5g。',
-        url: 'https://www.chinacdc.cn/',
       },
     ],
     affectionate:
@@ -188,11 +186,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '微波炉热饭会致癌？电磁辐射实测辟谣',
         organization: '央视网（CCTV）· 科学辟谣',
         year: '2024',
-        tag: '央视权威辟谣',
+        tag: '权威科普共识',
         keyMetric: '2.45GHz 非电离辐射 · 零残留',
         snippet:
           '微波能量不足以破坏分子化学键，不会使食物产生放射性或致癌物；短时加热还能更好保留维生素。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -239,11 +236,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '鱼刺卡喉吞饭喝醋险丧命！耳鼻喉科急救辟谣',
         organization: '央视网新闻（CCTV）· 三甲医院耳鼻喉科',
         year: '2025',
-        tag: '央视急救警示',
+        tag: '急救科普共识',
         keyMetric: '吞饭可致食管穿孔与主动脉大出血',
         snippet:
           '吞咽饭团会将浅表鱼刺推入食管深处引发穿孔感染甚至主动脉出血；正确做法是停食轻咳并及时就医夹取。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -290,11 +286,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '骨头汤真能补钙吗？实测数据对比牛奶相差数十倍',
         organization: '央视网（CCTV）· 丁香医生共识',
         year: '2024',
-        tag: '实测数据辟谣',
+        tag: '实测科普共识',
         keyMetric: '骨头汤含钙 2–4mg/100ml vs 牛奶 104mg/100ml',
         snippet:
           '骨头汤乳白色主要是乳化脂肪，含钙极低且嘌呤较高；高效补钙应首选乳制品、豆制品与深绿色蔬菜。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -341,11 +336,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '感冒发烧别乱吃抗生素！国家卫健委合理用药科普',
         organization: '国家卫生健康委员会 · 央视网',
         year: '2024',
-        tag: '国家卫健委科普',
+        tag: '合理用药共识',
         keyMetric: '80%–90% 普通感冒为病毒感染，抗生素无效',
         snippet:
           '抗菌药物对病毒性感冒无效，滥用会诱发耐药性与菌群失调；须经医生明确细菌感染指征后遵医嘱规范使用。',
-        url: 'https://www.nhc.gov.cn/',
       },
     ],
     affectionate:
@@ -392,11 +386,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '鸡蛋黄胆固醇高不能吃？权威膳食指南最新解答',
         organization: '中国营养学会 · 丁香医生科普',
         year: '2024',
-        tag: '膳食指南解读',
+        tag: '膳食指南共识',
         keyMetric: '推荐每日 1 个全蛋 · 肝脏合成占 70%–80%',
         snippet:
           '人体胆固醇主要靠自身合成，蛋黄富含卵磷脂与叶黄素；健康成年人每天 1 个完整鸡蛋安全且营养均衡。',
-        url: 'https://www.nhc.gov.cn/',
       },
     ],
     affectionate:
@@ -443,11 +436,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '喝豆浆会致乳腺癌？肿瘤科专家辟谣植物雌激素',
         organization: '央视网（CCTV）· 丁香医生共识',
         year: '2024',
-        tag: '央视权威辟谣',
+        tag: '权威科普共识',
         keyMetric: '每日推荐大豆 15–25g · 双向调节护乳腺',
         snippet:
           '大豆异黄酮活性极弱且具双向调节作用，大规模人群研究表明日常食用天然豆制品不增加乳腺癌风险。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -494,11 +486,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '手机放床头辐射致癌？WHO 最新大规模研究给出定论',
         organization: '央视网（CCTV）· 世界卫生组织（WHO）',
         year: '2024',
-        tag: 'WHO+央视实证',
+        tag: '权威科普共识',
         keyMetric: 'WHO 覆盖 28 年 63 项研究：无致脑癌关联',
         snippet:
           '手机辐射属非电离辐射，不会导致脑瘤；睡前远离手机的核心价值在于减少蓝光干扰睡眠及防范劣质充电器发热。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -545,11 +536,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '“酸碱体质”世纪大骗局彻底破产！央视权威起底',
         organization: '央视网（CCTV）· 科学辟谣',
         year: '2024',
-        tag: '央视专题起底',
+        tag: '权威科普共识',
         keyMetric: '动脉血 pH 恒定 7.35–7.45 · 骗局判赔 1.05 亿美元',
         snippet:
           '人体不存在所谓酸碱体质，食物和饮水无法改变血液 pH；凡以“调理碱性体质”为名推销高价水机与保健品的均为骗局。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -596,11 +586,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '喝酒脸红真能喝？浓茶解酒靠谱吗？权威医学辟谣',
         organization: '央视网（CCTV）· 丁香医生共识',
         year: '2024',
-        tag: '央视+丁香共识',
+        tag: '权威科普共识',
         keyMetric: '酒精与乙醛属 WHO 1 类致癌物 · 浓茶不解酒',
         snippet:
           '喝酒脸红是乙醛脱氢酶缺乏导致乙醛蓄积的中毒表现；浓茶无法加速肝脏代谢酒精，反增心肾负担。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -647,11 +636,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '洗牙伤牙釉质、让牙缝变大？中华口腔医学会权威辟谣',
         organization: '中华口腔医学会 · 央视网健康',
         year: '2024',
-        tag: '口腔权威辟谣',
+        tag: '口腔科普共识',
         keyMetric: '牙釉质硬度近石英 · 建议每年洗牙 1–2 次',
         snippet:
           '规范超声波洗牙通过震动去除牙结石，不损伤牙釉质；长期不清除牙结石才会导致牙周炎与牙齿松动脱落。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -698,11 +686,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '“一勺猪油十副药”是真的吗？营养专家数据辟谣',
         organization: '央视网（CCTV）· 中国营养学会',
         year: '2024',
-        tag: '央视+膳食指南',
+        tag: '膳食指南共识',
         keyMetric: '猪油饱和脂肪 ≈ 40% · 每日控油 25–30g',
         snippet:
           '猪油饱和脂肪比例远高于常见植物油，过量摄入升高心脑血管疾病风险；日常烹饪应以植物油轮换为主、控制总油量。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -749,11 +736,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '红枣菠菜红糖水真能补血吗？血液科补铁效率排行榜',
         organization: '丁香医生 · 三甲医院血液科科普',
         year: '2024',
-        tag: '临床营养实证',
+        tag: '临床营养共识',
         keyMetric: '植物铁吸收率 < 5% vs 动物血红素铁 15%–35%',
         snippet:
           '菠菜红枣红糖含铁量低且吸收差，红糖还易升血糖；科学补铁应首选瘦红肉、动物血及适量动物肝脏。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -800,11 +786,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '发烧千万别捂汗和酒精擦浴！权威居家退热护理指南',
         organization: '央视网健康（CCTV）· 国家卫健委科普',
         year: '2025',
-        tag: '央视急救科普',
+        tag: '急救护理共识',
         keyMetric: '严禁酒精擦浴与捂热 · 规范用单一退烧药',
         snippet:
           '强行捂汗阻碍散热易致脱水与高热惊厥，酒精擦浴可致急性中毒；科学退热应适当减衣散热、补液并遵说明书规范用退热药。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -851,11 +836,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '隔夜菜到底能不能吃？央视实测：宁剩荤不剩素',
         organization: '央视网（CCTV）· 食品检测实验室',
         year: '2024',
-        tag: '央视实测科普',
+        tag: '食安科普共识',
         keyMetric: '4℃ 冷藏 24h 荤菜安全 · 危险温区 4℃–60℃',
         snippet:
           '密封冷藏 24 小时内的肉类与根茎类亚硝酸盐含量极低，彻底加热可安全食用；绿叶菜与凉拌菜建议尽量当餐吃完。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -902,11 +886,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '吃黑芝麻能黑发？吃核桃能补脑？皮肤与营养科科普',
         organization: '丁香医生 · 央视网健康',
         year: '2024',
-        tag: '丁香+央视科普',
+        tag: '营养科普共识',
         keyMetric: '黑芝麻脂肪 ≈ 46% · 每日坚果推荐 10g',
         snippet:
           '植物花青素不能转化为毛囊黑色素，无法逆转白发；坚果富含健康油脂但热量高，每日原味坚果摄入约 10g 为宜。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -953,11 +936,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '空腹不能喝牛奶吃香蕉？营养科专家逐一辟谣',
         organization: '央视网（CCTV）· 丁香医生共识',
         year: '2024',
-        tag: '央视权威辟谣',
+        tag: '营养科普共识',
         keyMetric: '100g 香蕉含镁 43mg（日需 330mg）· 乳糖优先供能',
         snippet:
           '牛奶自带乳糖与脂肪不会浪费蛋白质；香蕉含镁量在安全范围内，健康人空腹食用不会影响心脏功能。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -1004,11 +986,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '日行两万步、爬楼梯伤膝盖吗？骨科权威最佳步数科普',
         organization: '央视网（CCTV）· 《柳叶刀》公共卫生研究',
         year: '2024',
-        tag: '央视+柳叶刀数据',
+        tag: '骨科科普共识',
         keyMetric: '60岁+ 最佳日行 6000–8000 步 · 下楼膝压 3–5 倍体重',
         snippet:
           '过度暴走与频繁爬山爬楼会加速不可逆软骨磨损；60 岁以上老年人每日平地健走 6000–8000 步获益最佳。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -1055,11 +1036,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '中国流感疫苗预防接种技术指南（老年人优先推荐）',
         organization: '中国疾病预防控制中心（China CDC）· 央视网',
         year: '2024',
-        tag: '中疾控指南',
+        tag: '中疾控指南共识',
         keyMetric: '60岁+ 优先接种 · 每年秋季接种 1 剂',
         snippet:
           '每年接种流感疫苗是预防流感及其引发的重症肺炎、心脑血管并发症最经济有效的手段，建议 60 岁以上老人优先接种。',
-        url: 'https://www.chinacdc.cn/',
       },
     ],
     affectionate:
@@ -1106,11 +1086,10 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
         title: '中国居民膳食指南：科学饮水标准与水温警示',
         organization: '中国营养学会 · 央视网健康',
         year: '2024',
-        tag: '膳食指南标准',
+        tag: '膳食指南共识',
         keyMetric: '推荐 1500–1700ml/天 · 忌饮 >65℃ 烫水',
         snippet:
           '成年人每日宜少量多次主动饮用温白开水 1500–1700ml，并避免饮用超过 65℃ 的过烫热茶热汤。',
-        url: 'https://www.cctv.com/',
       },
     ],
     affectionate:
@@ -1127,6 +1106,107 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
       '膳食指南推荐：成年人每日饮水 1500–1700ml（约 7–8 杯）。',
       '少量多次主动饮用温白开，切忌饮用 >65℃ 过烫热茶热汤。',
       '心衰、严重肾病患者须遵医嘱严格控制每日总入液量。',
+    ],
+  },
+  {
+    id: 'grapefruit-bp-meds',
+    shortTitle: '高血压吃西柚/柚子与降压药禁忌',
+    query: '高血压患者服用降压药期间可以随便吃西柚或柚子，还能帮助更好降压',
+    verdict: 'rumor',
+    verdictBadge: '高危用药禁忌 · 切勿同服',
+    verdictHeadline: '西柚（葡萄柚）会抑制肝药酶 CYP3A4，与“地平类”降压药同服极易引发低血压晕厥！',
+    riskOrTrustLevel: 5,
+    riskLabel: '高危配伍 ★★★★★',
+    category: '慢病用药安全禁忌',
+    keywords: ['西柚', '葡萄柚', '柚子', '地平', '硝苯地平', '降压药'],
+    claimText: '服用降压药期间吃西柚/柚子安全无害，甚至能协同降压',
+    claimExplain:
+      '西柚（葡萄柚）富含呋喃香豆素，会显著抑制肝脏与肠道代谢酶 CYP3A4，导致硝苯地平、非洛地平、氨氯地平、尼莫地平等“地平类”降压药血药浓度骤升，极易诱发严重低血压、头晕跌倒甚至休克！',
+    claim2Text: '只要把吃柚子和吃降压药错开 1–2 小时就完全没问题',
+    claim2Status: 'false',
+    claim2Explain:
+      '呋喃香豆素对 CYP3A4 酶的抑制可持续 24–72 小时，单纯错开一两小时仍可能蓄积中毒；服用“地平类”降压药及部分他汀类降脂药期间应尽量避免吃西柚及西柚汁（普通蜜柚含量较低但仍建议谨慎少量、遵医嘱）。',
+    medicalAnalysis:
+      '陕西省卫生健康委员会及临床药学指南明确警示：西柚（葡萄柚）与多种心血管常用药存在明确药物-食物相互作用 [122]。其中“地平类”钙通道阻滞剂（硝苯地平、非洛地平、拉西地平等）及部分他汀类降脂药主要依赖 CYP3A4 酶代谢，一旦被西柚中的呋喃香豆素抑制，药物代谢受阻、降压作用成倍放大，老年人极易发生体位性低血压与跌倒晕厥 [122]。',
+    nursingTip:
+      '杭医护理贴士：请立刻帮爸妈翻看药盒说明书！只要药名带“地平”或部分“他汀”（如辛伐他汀、阿托伐他汀），服药期间请远离西柚/葡萄柚汁，改吃苹果、梨、猕猴桃等安全水果！',
+    sources: [
+      {
+        id: 122,
+        title: '吃降压药不能吃西柚？高血压用药配伍禁忌科普',
+        organization: '陕西省卫生健康委员会',
+        year: '2024',
+        tag: '卫健委官方原文',
+        keyMetric: '呋喃香豆素抑制 CYP3A4 · 效应可持续 24–72h',
+        snippet:
+          '西柚含呋喃香豆素，可抑制 CYP3A4 代谢酶，与硝苯地平、非洛地平、尼莫地平等地平类降压药合用会增强降压作用，导致低血压甚至跌倒晕厥。',
+        url: 'https://sxwjw.shaanxi.gov.cn/ywgz/gbbj/t_3278840.html',
+      },
+    ],
+    affectionate:
+      '爸妈，快看一眼咱家降压药盒上有没有“地平”两个字呀！卫健委专门提醒过，吃“地平类”降压药千万别配西柚（葡萄柚），里面的成分会让药效突然翻倍，血压降太猛容易头晕摔跤！咱平时换苹果、雪梨、橘子吃更安心，吃完药可别图新鲜喝西柚汁啦❤️',
+    nursing:
+      '爸妈，我在杭州医学院药理学课上背过一条必考临床红线：西柚（葡萄柚）富含呋喃香豆素，会抑制肝脏 CYP3A4 酶长达 24–72 小时，和硝苯地平、非洛地平等“地平类”降压药（以及部分他汀）同服，会让血药浓度骤升引发低血压晕厥！错开一两小时也不保险，服这类药期间最稳妥就是避开西柚！',
+    metaphor:
+      '爸，咱吃降压药就像按时往水池里放一勺药，身体里的“代谢酶”负责把多余药量按点排掉；西柚就像突然把下水口堵死了，药效越积越多，血压一下掉太猛就容易头晕眼花！咱避开西柚换别的水果吃，稳稳当当最安全！',
+    bluntMessage: '吃降压药还吃柚子，你想低血压晕倒送急诊吗？赶紧别吃了！',
+    bluntConsequence: '爸妈被吓得一头雾水，觉得小题大做：“我吃了这么多年水果都没事！” 😤',
+    parentWarmReply: '哎呀多亏你提醒！我刚看药盒真有“硝苯地平”，以后买水果咱避开西柚改买苹果梨👍',
+    socialShareHook: '救命级用药提醒！帮爸妈核对药盒“地平类”降压药，果断避开西柚配伍大坑！',
+    cardPoints: [
+      '西柚含呋喃香豆素，抑制 CYP3A4 酶可持续 24–72 小时。',
+      '与硝苯地平/非洛地平等“地平类”降压药同服，易致低血压晕厥。',
+      '核对药盒说明书：服地平类及部分他汀期间远离西柚及西柚汁。',
+    ],
+  },
+  {
+    id: 'cephalosporin-alcohol',
+    shortTitle: '吃头孢期间喝酒/喝藿香正气水',
+    query: '吃头孢消炎药期间少量喝点啤酒、红酒或喝藿香正气水没关系，不会出事',
+    verdict: 'rumor',
+    verdictBadge: '致命用药禁忌 · 严禁沾酒',
+    verdictHeadline: '头孢配酒可引发致命“双硫仑样反应”！哪怕含酒精的藿香正气水、酒心巧克力也严禁碰！',
+    riskOrTrustLevel: 5,
+    riskLabel: '致命高危 ★★★★★',
+    category: '急救用药禁忌',
+    keywords: ['头孢', '喝酒', '双硫仑', '藿香正气水', '饮酒', '啤酒'],
+    claimText: '吃头孢期间只喝一两口低度啤酒或红酒不会引发危险',
+    claimExplain:
+      '头孢哌酮、头孢曲松等头孢类及甲硝唑类药物会抑制乙醛脱氢酶，即便少量饮酒也会导致乙醛急速蓄积，短时间内引发面部潮红、剧烈胸闷、血压骤降甚至休克猝死！',
+    claim2Text: '刚停掉头孢第二天就能放心赴宴喝酒',
+    claim2Status: 'false',
+    claim2Explain:
+      '药物对体内酶的抑制需 5–7 天才能完全恢复，临床用药安全底线要求：服用头孢类抗菌药期间及停药后至少 7 天内严禁接触任何含酒精饮品、食物与药物（如藿香正气水、料酒菜、酒酿）。',
+    medicalAnalysis:
+      '临床药学与急诊医学共识反复强调“头孢就酒，说走就走”绝非危言耸听 [123]。头孢类药物（尤其头孢哌酮、头孢曲松、头孢拉定等）与甲硝唑、替硝唑等进入人体后，会阻断酒精在肝脏的正常代谢，引发急性“双硫仑样反应”——轻则心悸恶心、呼吸困难，重则过敏性休克危及生命 [123]。',
+    nursingTip:
+      '杭医急救贴士：服头孢期间及停药 7 天内严禁喝酒、不喝含酒精藿香正气水、不吃醉虾酒酿！若误饮后出现胸闷气短、面红心慌，立即拨打 120！',
+    sources: [
+      {
+        id: 123,
+        title: '头孢配酒引发双硫仑样反应：急诊临床用药安全警示',
+        organization: '中华医学会临床药学分会 · 急诊科普共识',
+        year: '2024',
+        tag: '急救用药共识',
+        keyMetric: '服药期及停药 7 天内严禁任何含酒精制品',
+        snippet:
+          '头孢类抗菌药及硝基咪唑类药物可抑制乙醛脱氢酶，与酒精（含藿香正气水、酒酿等）同用可致急性双硫仑样反应甚至休克。',
+      },
+    ],
+    affectionate:
+      '爸/叔，只要最近吃了头孢或者甲硝唑，饭局上哪怕半杯啤酒、甚至藿香正气水和酒酿圆子都绝对不能碰呀！医学上叫“双硫仑样反应”，极容易引起胸闷心慌、血压骤降，停药后也得满 7 天才能沾酒！咱以茶代酒，平安健康比啥面子都重要❤️',
+    nursing:
+      '爸，我在杭州医学院急诊和药理课上背的第一条红线就是：吃头孢期间以及停药 7 天内严禁沾酒！头孢会锁死分解酒精的酶，哪怕一点点酒精（包括料酒、藿香正气水、酒心巧克力）都可能诱发致命的双硫仑样反应。万一周围有人误喝出现面红胸闷，必须立刻打 120！',
+    metaphor:
+      '爸，头孢和酒精碰在一起就像把灭火器阀门锁死又往火堆里浇油——酒精代谢到一半卡死变成有毒乙醛，心脏和血管瞬间拉响警报！记住“吃头孢停药满 7 天再碰酒”，一滴都别冒险！',
+    bluntMessage: '吃头孢还喝酒，不要命啦？双硫仑反应直接进抢救室！',
+    bluntConsequence: '长辈嘴硬：“我只抿一小口红酒没事，哪那么娇气！” 危险拉满 😰',
+    parentWarmReply: '记牢了！连藿香正气水和酒酿都得避开满 7 天，今晚饭局爸一定以茶代酒！',
+    socialShareHook: '牢记“头孢停药 7 天内零酒精”红线，连藿香正气水和酒酿都帮爸妈避雷了！',
+    cardPoints: [
+      '头孢/甲硝唑配酒可引发致命“双硫仑样反应”，极易休克。',
+      '服药期间及停药后至少 7 天内严禁沾酒，切勿侥幸抿一口。',
+      '警惕隐形酒精：藿香正气水、酒酿、醉蟹、酒心巧克力均禁碰。',
     ],
   },
 ];

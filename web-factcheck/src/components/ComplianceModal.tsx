@@ -148,7 +148,7 @@ export function ComplianceModal({
                 免费实时联网 API · Prompt 透明与合规
               </h3>
               <p className="text-[11px] text-[#64748B] sm:text-xs">
-                本地 22 专题秒答 + 免费在线 API 实时搜任意冷门题
+                内置离线循证专题库（演示模式）+ 可选在线大模型实时核查
               </p>
             </div>
           </div>
@@ -208,8 +208,8 @@ export function ComplianceModal({
             <div className="space-y-4">
               {/* Smart Hybrid Notice */}
               <div className="rounded-xl border border-[#BFDBFE] bg-[#EEF6FC] p-3 text-xs leading-relaxed text-[#063B70]">
-                <span className="font-extrabold">✨ 智能混合路由：</span>
-                高频 22 大专题优先走本地央视/卫健委权威库毫秒级出结果；遇到<strong>任意冷门新问题</strong>，只要填了下方任一免费 API Key，就会自动实时联网查证并生成 3 风格微信嘴替！
+                <span className="font-extrabold">✨ 如实透明运行模式：</span>
+                默认使用<strong>本地离线循证专题库（演示模式）</strong>，保证 0 配置流畅体验且严守医学底线（未收录话题诚实提示待核实，绝不瞎匹配）；填入下方任一免费 API Key 后，冷门新问题将切换为<strong>在线大模型实时核查</strong>。
               </div>
 
               {/* 3 One-Click Free API Presets */}
@@ -385,7 +385,7 @@ export function ComplianceModal({
                   <span>AI 辅助生成与循证来源声明</span>
                 </div>
                 <p>
-                  本系统《“护”眼识谣》由杭州医学院护理专业学生团队设计开发，采用“本地 22 大高频权威循证库 + 免费在线大模型实时联网检索 + Europe PMC 开放医学文献兜底”三层防幻觉架构。
+                  本系统《“护”眼识谣》由杭州医学院护理专业学生团队设计开发，采用“本地离线循证专题库（演示模式）+ 可选在线大模型 API 实时核查 + 开放医学文献参考”架构。离线模式仅对已收录核验专题给出确定结论，未收录话题诚实标注待核实；所有明确外链均经人工核验为具体权威原文或官方 PDF。
                 </p>
               </div>
 
