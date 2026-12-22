@@ -54,7 +54,7 @@ const MOOD_META: Record<
     emoji: '❤️',
   },
   nursing: {
-    badge: '杭医护理背书',
+    badge: '权威平台背书',
     accent: '#063B70',
     softBg: '#EEF6FC',
     border: '#BFDBFE',

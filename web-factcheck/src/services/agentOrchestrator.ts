@@ -199,11 +199,11 @@ function buildUncertainResult(
       },
       nursing: {
         key: 'nursing',
-        label: '杭医护理专业背书版',
-        shortLabel: '杭医背书版',
-        toneDesc: '坚持循证底线，说明个体化差异与遵医嘱的重要性',
+        label: '权威平台背书版',
+        shortLabel: '权威背书版',
+        toneDesc: '以普通年轻人视角搬出国家卫健委/三甲医院原则稳妥劝导',
         message:
-          '爸妈，在杭州医学院学循证护理时老师反复强调：没有权威指南或临床试验证实的健康说法，一律不能拿来当诊疗依据。您发来的这条目前证据不足，而且每个人的基础病、肝肾功能和用药情况都不同，建议先不要轻信尝试，具体情况最好咨询专科医生！',
+          '爸妈，国家卫健委和正规医院的科普都反复强调：没有权威指南或临床试验证实的健康说法，一律不能拿来当诊疗依据。您发来的这条目前证据不足，而且每个人的基础病、肝肾功能和用药情况都不同，咱先别轻信尝试，具体情况问问专科医生最稳妥！',
       },
       metaphor: {
         key: 'metaphor',
@@ -258,9 +258,9 @@ async function tryLiveApiFactCheck(
   "sourceTitle": "权威指南或科普标题",
   "cardSummaryPoints": ["要点1","要点2","要点3"],
   "wechatReplies": {
-    "affectionate": "子女撒娇版话术（90-140字）",
-    "nursing": "杭医护理专业背书版话术（90-140字）",
-    "metaphor": "浙江生活比喻版话术（90-140字）"
+    "affectionate": "子女撒娇版话术（普通年轻人视角，85-135字，末尾自然带权威平台背书）",
+    "nursing": "权威背书版话术（普通年轻人视角，不要自称医学生，末尾附央视网/国家卫健委/三甲医院背书）",
+    "metaphor": "生活比喻版话术（普通年轻人视角，用日常比喻讲清，85-135字）"
   },
   "contrast": {
     "bluntMessage": "反面教材：直男硬刚回复",
@@ -394,9 +394,9 @@ async function tryLiveApiFactCheck(
       },
       nursing: {
         key: 'nursing',
-        label: '杭医护理专业背书版',
-        shortLabel: '杭医背书版',
-        toneDesc: '借杭州医学院护理专业身份与国家指南温柔立信',
+        label: '权威平台背书版',
+        shortLabel: '权威背书版',
+        toneDesc: '以普通年轻人视角附上央视网/国家卫健委等权威平台背书',
         message: parsed.wechatReplies.nursing,
       },
       metaphor: {

@@ -22,6 +22,23 @@ describe('Knowledge Base Integrity Guardrails (Zero Fake Homepage URLs)', () => 
     expect(violations).toEqual([]);
   });
 
+  it('keeps all copyable WeChat replies in ordinary youth voice (no medical-student self-claim)', () => {
+    const forbidden = ['杭州医学院', '护理课', '护理实习', '学护理'];
+    const violations: string[] = [];
+
+    for (const item of ALL_FACTCHECK_CASES) {
+      for (const [style, variant] of Object.entries(item.result.wechatReplies)) {
+        for (const word of forbidden) {
+          if (variant.message.includes(word)) {
+            violations.push(`${item.id}.${style} contains "${word}"`);
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
   it('normalizes citations sequentially to [1], [2], ... for every topic', () => {
     for (const item of ALL_FACTCHECK_CASES) {
       const normalized = normalizeCitations({
