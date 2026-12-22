@@ -4,6 +4,9 @@ web-factcheck/dist/
 .env
 .env.local
 .env.*.local
+web-factcheck/.env
+web-factcheck/.env.local
+web-factcheck/.env.*.local
 *.log
 .DS_Store
 Thumbs.db

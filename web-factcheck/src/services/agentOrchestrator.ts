@@ -237,16 +237,12 @@ async function tryLiveApiFactCheck(
   sources: AuthoritySource[],
   apiConfig: ApiConfig,
 ): Promise<FactCheckResult | null> {
-  if (!apiConfig.apiKey.trim() || !apiConfig.baseUrl.trim()) {
-    return null;
-  }
-
-  const endpoint = apiConfig.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+  const hasClientKey = Boolean(apiConfig.apiKey.trim() && apiConfig.baseUrl.trim());
   const sourceContext = sources
     .map((s) => `[${s.id}] ${s.title}（${s.organization}，${s.year}）：${s.snippet}`)
     .join('\n');
 
-  const combinedPrompt = `${AGENT_1_SYSTEM_PROMPT}\n\n同时扮演：\n${AGENT_2_SYSTEM_PROMPT}\n\n请优先参考央视网、国家卫健委、中国疾控中心、丁香医生及三甲医院的权威理论与数据依据。请只返回一个严格合法的 JSON 对象（不要 markdown 代码块），字段如下：
+  const combinedPrompt = `${AGENT_1_SYSTEM_PROMPT}\n\n同时扮演：\n${AGENT_2_SYSTEM_PROMPT}\n\n请优先参考央视网、国家卫健委、中国疾控中心、丁香医生及三甲医院的权威理论与数据依据。微信话术请务必像真实 00 后跟爸妈发微信（自然口语、短句温暖、不要 AI 播音腔）。请只返回一个严格合法的 JSON 对象（不要 markdown 代码块），字段如下：
 {
   "verdict": "rumor" | "science" | "uncertain",
   "verdictBadge": "如：高危谣言 · 切勿轻信 或 科学可信 · 推荐践行",
@@ -258,7 +254,7 @@ async function tryLiveApiFactCheck(
   "medicalAnalysis": "带[1]引用的医学原理解析（尽量给出具体生理/临床数据）",
   "nursingTip": "杭医护理贴士：...",
   "keyMetric": "一条最核心的量化理论/实测数据标签，例如：血液 pH 恒定 7.35-7.45",
-  "sourceOrg": "权威依据机构名，如：央视网 / 国家卫健委 / 丁香医生",
+  "sourceOrg": "权威依据机构名，如：国家卫健委 / 中华医学会 / 丁香医生",
   "sourceTitle": "权威指南或科普标题",
   "cardSummaryPoints": ["要点1","要点2","要点3"],
   "wechatReplies": {
@@ -274,44 +270,57 @@ async function tryLiveApiFactCheck(
   }
 }`;
 
-  const payload: Record<string, unknown> = {
-    model: apiConfig.model || 'glm-4-flash',
-    temperature: 0.25,
-    messages: [
-      { role: 'system', content: combinedPrompt },
-      {
-        role: 'user',
-        content: `待核查健康说法：${query}\n\n本地检索到的参考资料：\n${
-          sourceContext || '本地库未命中该冷门主题，请结合权威医学共识与联网知识进行严谨循证核查。'
-        }`,
-      },
-    ],
-  };
+  const userPrompt = `待核查健康说法：${query}\n\n本地检索到的参考资料：\n${
+    sourceContext || '本地库未命中该冷门主题，请结合权威医学共识进行严谨循证核查，严禁杜撰不存在的论文链接。'
+  }`;
 
-  // Zhipu BigModel supports native real-time web_search tool on glm-4-flash!
-  if (
-    apiConfig.enableWebSearch &&
-    apiConfig.baseUrl.toLowerCase().includes('bigmodel.cn')
-  ) {
-    payload.tools = [
-      {
-        type: 'web_search',
-        web_search: {
-          enable: true,
-          search_query: `${query} 央视网 OR 国家卫健委 OR 丁香医生 辟谣 科普`,
+  let response: Response;
+  if (hasClientKey) {
+    const endpoint = apiConfig.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+    const payload: Record<string, unknown> = {
+      model: apiConfig.model || 'deepseek-chat',
+      temperature: 0.25,
+      messages: [
+        { role: 'system', content: combinedPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+    };
+
+    if (
+      apiConfig.enableWebSearch &&
+      apiConfig.baseUrl.toLowerCase().includes('bigmodel.cn')
+    ) {
+      payload.tools = [
+        {
+          type: 'web_search',
+          web_search: {
+            enable: true,
+            search_query: `${query} 央视网 OR 国家卫健委 OR 丁香医生 辟谣 科普`,
+          },
         },
-      },
-    ];
-  }
+      ];
+    }
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiConfig.apiKey.trim()}`,
-    },
-    body: JSON.stringify(payload),
-  });
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiConfig.apiKey.trim()}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } else {
+    // Try same-origin Cloudflare Pages Serverless Function (/api/factcheck) with hidden server key
+    response = await fetch('/api/factcheck', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemPrompt: combinedPrompt,
+        userPrompt,
+        model: apiConfig.model || 'deepseek-chat',
+      }),
+    });
+  }
 
   if (!response.ok) {
     throw new Error(`API HTTP ${response.status}`);
@@ -469,14 +478,14 @@ export async function runDualAgentPipeline(
   callbacks.onStepUpdate(steps);
 
   // Step 3: Agent 1 — Evidence Verification
-  const shouldUseLiveApi =
-    Boolean(apiConfig.apiKey.trim()) &&
-    (apiConfig.mode === 'live' || !retrieval.matchedCase);
+  // Known 30 core topics stay fast, deterministic & deep-linked from local KB;
+  // ANY cold/obscure topic automatically invokes DeepSeek/Zhipu (via client key or /api/factcheck proxy)!
+  const shouldUseLiveApi = !retrieval.matchedCase;
 
   steps = updateStepList(steps, 'agent1', {
     status: 'running',
     log: shouldUseLiveApi
-      ? `正在调用 ${apiConfig.model}${apiConfig.enableWebSearch ? '（实时联网）' : ''} 循证核查…`
+      ? `正在调用在线模型 (${apiConfig.model || 'deepseek-chat'}) 实时循证核查冷门问题…`
       : 'Agent 1 正在比对生理机制与权威实测数据…',
   });
   callbacks.onStepUpdate(steps);

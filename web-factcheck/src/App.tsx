@@ -18,13 +18,20 @@ import type {
   PipelineStep,
 } from './types/factcheck';
 
+const ENV_API_KEY = (import.meta.env.VITE_DEFAULT_API_KEY as string | undefined) ?? '';
+const ENV_PRESET =
+  ((import.meta.env.VITE_DEFAULT_API_PRESET as ApiConfig['providerPreset'] | undefined) ??
+    'deepseek');
+
 const DEFAULT_API_CONFIG: ApiConfig = {
-  mode: 'demo',
-  providerPreset: 'zhipu',
-  baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-  apiKey: (import.meta.env.VITE_DEFAULT_API_KEY as string | undefined) ?? '',
-  model: 'glm-4-flash',
-  enableWebSearch: true,
+  mode: ENV_API_KEY ? 'live' : 'demo',
+  providerPreset: ENV_PRESET,
+  baseUrl:
+    (import.meta.env.VITE_DEFAULT_API_BASE_URL as string | undefined) ??
+    'https://api.deepseek.com/v1',
+  apiKey: ENV_API_KEY,
+  model: (import.meta.env.VITE_DEFAULT_API_MODEL as string | undefined) ?? 'deepseek-chat',
+  enableWebSearch: ENV_PRESET === 'zhipu',
 };
 
 const GUARDED_COUNT_STORAGE_KEY = 'hmc_factcheck_guarded_count';
