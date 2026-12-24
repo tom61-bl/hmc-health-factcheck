@@ -3,7 +3,21 @@ import type { CardPosterMode, FactCheckResult } from '../types/factcheck';
 
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1440;
-const PUBLIC_APP_URL = 'https://tom61-bl.github.io/hmc-health-factcheck/';
+const FALLBACK_PUBLIC_URL = 'https://tom61-bl.github.io/hmc-health-factcheck/';
+
+function getPublicAppUrl(): string {
+  if (typeof window === 'undefined') return FALLBACK_PUBLIC_URL;
+  const { protocol, hostname, origin, pathname } = window.location;
+  if (
+    protocol === 'https:' &&
+    hostname !== 'localhost' &&
+    hostname !== '127.0.0.1'
+  ) {
+    const cleanPath = pathname.endsWith('/') ? pathname : `${pathname}/`;
+    return `${origin}${cleanPath}`;
+  }
+  return FALLBACK_PUBLIC_URL;
+}
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -125,7 +139,7 @@ async function drawSharedFooter(
   const qrX = CARD_WIDTH - qrSize - 56;
   const qrY = footerY + 26;
   try {
-    const qrDataUrl = await QRCode.toDataURL(PUBLIC_APP_URL, {
+    const qrDataUrl = await QRCode.toDataURL(getPublicAppUrl(), {
       width: qrSize * 2,
       margin: 1,
       color: {

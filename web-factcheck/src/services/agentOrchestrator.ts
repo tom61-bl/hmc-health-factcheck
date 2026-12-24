@@ -446,22 +446,17 @@ export async function runDualAgentPipeline(
   });
   callbacks.onStepUpdate(steps);
 
-  // Step 2: RAG Authority Retrieval (+ Zero-Key Europe PMC fallback if local miss)
+  // Step 2: RAG Authority Retrieval
   steps = updateStepList(steps, 'rag', {
     status: 'running',
     log: retrieval.matchedCase
       ? '正在检索央视网 / 国家卫健委 / 疾控 / 三甲医院循证库…'
-      : `本地 ${ALL_FACTCHECK_CASES.length} 专题未命中，尝试实时检索开放医学文献与联网引擎…`,
+      : `本地 ${ALL_FACTCHECK_CASES.length} 专题未直接命中，准备直连在线循证引擎…`,
   });
   callbacks.onStepUpdate(steps);
 
   let activeSources = retrieval.retrievedSources;
-  if (!retrieval.matchedCase && activeSources.length === 0) {
-    const liveLiterature = await fetchZeroKeyMedicalFallback(query);
-    if (liveLiterature.length > 0) {
-      activeSources = liveLiterature;
-    }
-  } else {
+  if (retrieval.matchedCase) {
     await sleep(200);
   }
 
@@ -471,15 +466,14 @@ export async function runDualAgentPipeline(
     log:
       activeSources.length > 0
         ? `命中 ${activeSources.length} 份权威循证出处 → 移交 Agent 1`
-        : apiConfig.apiKey.trim()
-          ? '本地库未命中，已移交免费在线大模型实时联网核查'
-          : '未命中本地条目且未配置在线 Key，启动防幻觉提示',
+        : '本地库未命中 → 直连在线模型实时核查（跳过慢速外网等待）',
   });
   callbacks.onStepUpdate(steps);
 
   // Step 3: Agent 1 — Evidence Verification
   // Known 30 core topics stay fast, deterministic & deep-linked from local KB;
-  // ANY cold/obscure topic automatically invokes DeepSeek/Zhipu (via client key or /api/factcheck proxy)!
+  // ANY cold/obscure topic calls DeepSeek directly FIRST (via client key or /api/factcheck proxy),
+  // and only falls back to Europe PMC open literature if live LLM is unavailable.
   const shouldUseLiveApi = !retrieval.matchedCase;
 
   steps = updateStepList(steps, 'agent1', {
@@ -496,6 +490,14 @@ export async function runDualAgentPipeline(
       liveResult = await tryLiveApiFactCheck(query, activeSources, apiConfig);
     } catch {
       liveResult = null;
+    }
+
+    if (!liveResult && activeSources.length === 0) {
+      const liveLiterature = await fetchZeroKeyMedicalFallback(query);
+      if (liveLiterature.length > 0) {
+        activeSources = liveLiterature;
+        callbacks.onSourcesRetrieved(activeSources);
+      }
     }
   } else {
     await sleep(220);
