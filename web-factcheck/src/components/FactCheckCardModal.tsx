@@ -19,6 +19,7 @@ export function FactCheckCardModal({
   const [posterMode, setPosterMode] = useState<CardPosterMode>(initialMode);
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [copiedSocial, setCopiedSocial] = useState(false);
 
@@ -30,6 +31,7 @@ export function FactCheckCardModal({
     if (!isOpen || !result) return;
     let cancelled = false;
     setIsGenerating(true);
+    setHasError(false);
     setDownloaded(false);
 
     renderFactCheckCardDataUrl(result, posterMode)
@@ -41,6 +43,7 @@ export function FactCheckCardModal({
       })
       .catch(() => {
         if (!cancelled) {
+          setHasError(true);
           setIsGenerating(false);
         }
       });
@@ -158,7 +161,7 @@ export function FactCheckCardModal({
 
         {/* Preview */}
         <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto bg-[#F9F8F6] p-3.5 sm:p-5">
-          {isGenerating ? (
+          {isGenerating || (!dataUrl && !hasError) ? (
             <div className="flex h-72 flex-col items-center justify-center gap-3 text-xs text-[#525B6B] sm:text-sm">
               <Loader2 className="h-8 w-8 animate-spin text-[#0B5AA2]" />
               <span>正在排版 1080×1440 报刊级海报…</span>

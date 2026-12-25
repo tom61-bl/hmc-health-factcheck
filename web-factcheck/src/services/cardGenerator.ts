@@ -435,7 +435,7 @@ async function renderYouthBattleCard(result: FactCheckResult): Promise<string> {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  drawRoundedRect(ctx, 88, y + 32, 340, 48, 24);
+  drawRoundedRect(ctx, 88, y + 32, 396, 48, 24);
   ctx.fillStyle = '#C81E1E';
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
@@ -466,7 +466,7 @@ async function renderYouthBattleCard(result: FactCheckResult): Promise<string> {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  drawRoundedRect(ctx, 88, y + 32, 400, 48, 24);
+  drawRoundedRect(ctx, 88, y + 32, 464, 48, 24);
   ctx.fillStyle = '#0B5AA2';
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
