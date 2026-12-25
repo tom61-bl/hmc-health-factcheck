@@ -228,6 +228,8 @@ function buildUncertainResult(
   };
 }
 
+const PUBLIC_WORKER_PROXY_URL = 'https://api.hmc-factcheck.workers.dev/api/factcheck';
+
 async function tryLiveApiFactCheck(
   query: string,
   sources: AuthoritySource[],
@@ -306,8 +308,8 @@ async function tryLiveApiFactCheck(
       body: JSON.stringify(payload),
     });
   } else {
-    // Try same-origin Cloudflare Pages Serverless Function (/api/factcheck) with hidden server key
-    response = await fetch('/api/factcheck', {
+    // Call our live Cloudflare Worker proxy (encrypted server-side DeepSeek key, zero client exposure!)
+    response = await fetch(PUBLIC_WORKER_PROXY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
