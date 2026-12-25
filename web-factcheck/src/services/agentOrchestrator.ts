@@ -87,10 +87,6 @@ export function createInitialPipelineSteps(): PipelineStep[] {
   ];
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function updateStepList(
   steps: PipelineStep[],
   targetId: PipelineStepId,
@@ -431,18 +427,17 @@ export async function runDualAgentPipeline(
   let steps = createInitialPipelineSteps();
   const retrieval = retrieveEvidence(query);
 
-  // Step 1: Atomic Claim Decomposition (snappy 160ms)
+  // Step 1: Atomic Claim Decomposition (instant, zero artificial delay)
   steps = updateStepList(steps, 'atomic', {
     status: 'running',
-    log: '正在按 OpenFactVerification 协议拆解原子论断…',
+    log: '拆解核心主张与主体实体…',
   });
   callbacks.onStepUpdate(steps);
-  await sleep(160);
 
   callbacks.onAtomicPreview(retrieval.atomicSegments);
   steps = updateStepList(steps, 'atomic', {
     status: 'done',
-    log: `已拆解 ${retrieval.atomicSegments.length} 条原子论断 → 移交 RAG`,
+    log: `已提取 ${retrieval.atomicSegments.length} 条关键论断`,
   });
   callbacks.onStepUpdate(steps);
 
@@ -450,37 +445,31 @@ export async function runDualAgentPipeline(
   steps = updateStepList(steps, 'rag', {
     status: 'running',
     log: retrieval.matchedCase
-      ? '正在检索央视网 / 国家卫健委 / 疾控 / 三甲医院循证库…'
-      : `本地 ${ALL_FACTCHECK_CASES.length} 专题未直接命中，准备直连在线循证引擎…`,
+      ? '检索内置 30 大权威循证专题库…'
+      : `本地 ${ALL_FACTCHECK_CASES.length} 专题未直接命中，直连在线循证引擎…`,
   });
   callbacks.onStepUpdate(steps);
 
   let activeSources = retrieval.retrievedSources;
-  if (retrieval.matchedCase) {
-    await sleep(200);
-  }
 
   callbacks.onSourcesRetrieved(activeSources);
   steps = updateStepList(steps, 'rag', {
     status: 'done',
     log:
       activeSources.length > 0
-        ? `命中 ${activeSources.length} 份权威循证出处 → 移交 Agent 1`
-        : '本地库未命中 → 直连在线模型实时核查（跳过慢速外网等待）',
+        ? `命中 ${activeSources.length} 份权威循证依据`
+        : '本地未收录 → 交由在线模型实时核查',
   });
   callbacks.onStepUpdate(steps);
 
   // Step 3: Agent 1 — Evidence Verification
-  // Known 30 core topics stay fast, deterministic & deep-linked from local KB;
-  // ANY cold/obscure topic calls DeepSeek directly FIRST (via client key or /api/factcheck proxy),
-  // and only falls back to Europe PMC open literature if live LLM is unavailable.
   const shouldUseLiveApi = !retrieval.matchedCase;
 
   steps = updateStepList(steps, 'agent1', {
     status: 'running',
     log: shouldUseLiveApi
-      ? `正在调用在线模型 (${apiConfig.model || 'deepseek-chat'}) 实时循证核查冷门问题…`
-      : 'Agent 1 正在比对生理机制与权威实测数据…',
+      ? `正在请求在线模型 (${apiConfig.model || 'deepseek-chat'}) 实时循证分析…`
+      : '比对病理机制与权威实测数据…',
   });
   callbacks.onStepUpdate(steps);
 
@@ -499,8 +488,6 @@ export async function runDualAgentPipeline(
         callbacks.onSourcesRetrieved(activeSources);
       }
     }
-  } else {
-    await sleep(220);
   }
 
   const finalVerdict = liveResult
@@ -513,24 +500,17 @@ export async function runDualAgentPipeline(
     status: 'done',
     log:
       finalVerdict === 'rumor'
-        ? '判定【伪科学/高危谣言】→ 点亮警示红主题'
+        ? '判定为【误区/高危谣言】'
         : finalVerdict === 'science'
-          ? '判定【科学可信建议】→ 点亮清朗杭医蓝主题'
-          : '判定【冷门待核实】→ 严守零幻觉底线',
+          ? '判定为【科学可信】'
+          : '判定为【暂未收录 · 诚实存疑】',
   });
   callbacks.onStepUpdate(steps);
 
   // Step 4: Agent 2 — Empathy & Family Translation
   steps = updateStepList(steps, 'agent2', {
-    status: 'running',
-    log: 'Agent 2 正在生成硬刚反差对比 + 3 风格高情商微信嘴替…',
-  });
-  callbacks.onStepUpdate(steps);
-  await sleep(180);
-
-  steps = updateStepList(steps, 'agent2', {
     status: 'done',
-    log: '3 风格嘴替 + 1080×1440 双轨二维码海报已就绪',
+    log: '已生成 3 风格亲情嘴替与分享海报',
   });
   callbacks.onStepUpdate(steps);
 

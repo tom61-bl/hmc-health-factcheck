@@ -3,63 +3,33 @@
 :root {
   --hmc-blue: #0B5AA2;
   --hmc-blue-deep: #063B70;
-  --hmc-blue-soft: #EEF6FC;
-  --hmc-blue-border: #BFDBFE;
-  --alert-red: #D92D20;
+  --hmc-blue-soft: #EEF5FB;
+  --hmc-blue-border: #C5DCF2;
+  --alert-red: #C81E1E;
   --alert-red-deep: #991B1B;
-  --alert-red-soft: #FEF2F2;
-  --alert-red-border: #FECACA;
+  --alert-red-soft: #FDF2F2;
+  --alert-red-border: #F8CACA;
   --amber-warn: #B45309;
   --amber-soft: #FFFBEB;
   --amber-border: #FDE68A;
-  --canvas-bg: #F8FAFC;
+  --paper-bg: #F9F8F6;
   --surface-white: #FFFFFF;
-  --ink-primary: #0F172A;
-  --ink-secondary: #475569;
-  --border-subtle: #E2E8F0;
+  --ink-primary: #14181F;
+  --ink-secondary: #525B6B;
+  --border-warm: #E6E3DC;
 }
 
 body {
   font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: var(--canvas-bg);
+  background-color: var(--paper-bg);
   color: var(--ink-primary);
 }
 
-/* Smooth theme-transition helper */
 .theme-surface-transition {
-  transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
-              color 420ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Subtle eagle-eye radar pulse for pipeline */
-@keyframes eaglePulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.75;
-  }
-  50% {
-    transform: scale(1.16);
-    opacity: 0.25;
-  }
-}
-
-.animate-eagle-pulse {
-  animation: eaglePulse 2.2s ease-in-out infinite;
-}
-
-@keyframes scanShimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(250%);
-  }
-}
-
-.animate-scan-shimmer {
-  animation: scanShimmer 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -70,7 +40,6 @@ body {
   scrollbar-width: none;
 }
 
-/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -79,9 +48,9 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #D6D2C9;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #A8A29E;
 }

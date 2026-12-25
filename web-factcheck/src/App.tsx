@@ -34,12 +34,12 @@ const DEFAULT_API_CONFIG: ApiConfig = {
   enableWebSearch: ENV_PRESET === 'zhipu',
 };
 
-const GUARDED_COUNT_STORAGE_KEY = 'hmc_factcheck_guarded_count';
 const API_CONFIG_STORAGE_KEY = 'hmc_factcheck_api_config_v2';
 const RECENT_QUERIES_STORAGE_KEY = 'hmc_factcheck_recent_queries';
 
 export default function App() {
   const resultSectionRef = useRef<HTMLDivElement | null>(null);
+  const deepLinkBootedRef = useRef(false);
   const [query, setQuery] = useState('');
   const [isRunning, setIsRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -76,30 +76,26 @@ export default function App() {
     }
     return DEFAULT_API_CONFIG;
   });
-  const [guardedCount, setGuardedCount] = useState<number>(() => {
-    try {
-      const saved = Number(localStorage.getItem(GUARDED_COUNT_STORAGE_KEY));
-      return Number.isFinite(saved) && saved >= 0 ? saved : 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(GUARDED_COUNT_STORAGE_KEY, String(guardedCount));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [guardedCount]);
 
   const activeVerdict = result?.verdict ?? null;
 
-  const incrementGuardedCount = () => {
-    setGuardedCount((prev) => prev + 1);
+  const syncUrlParams = (res: FactCheckResult) => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('topic');
+      url.searchParams.delete('q');
+      if (res.matchedCaseId) {
+        url.searchParams.set('topic', res.matchedCaseId);
+      } else {
+        url.searchParams.set('q', res.query.slice(0, 80));
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // Ignore history API errors
+    }
   };
 
-  const handleRunFactCheck = async (targetQuery?: string) => {
+  const handleRunFactCheck = async (targetQuery?: string, skipScroll = false) => {
     const cleanQuery = (targetQuery ?? query).trim();
     if (!cleanQuery || isRunning) return;
 
@@ -123,10 +119,11 @@ export default function App() {
 
     const startAt = performance.now();
 
-    // Smooth auto-scroll on mobile so users immediately watch pipeline & verdict
-    setTimeout(() => {
-      resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 90);
+    if (!skipScroll) {
+      setTimeout(() => {
+        resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
 
     try {
       const nextResult = await runDualAgentPipeline(cleanQuery, apiConfig, {
@@ -136,11 +133,31 @@ export default function App() {
       });
       setElapsedMs(Math.round(performance.now() - startAt));
       setResult(nextResult);
-      incrementGuardedCount();
+      syncUrlParams(nextResult);
     } finally {
       setIsRunning(false);
     }
   };
+
+  // Support shareable deep links: ?topic=grapefruit-bp-meds or ?q=...
+  useEffect(() => {
+    if (deepLinkBootedRef.current) return;
+    deepLinkBootedRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const topicId = params.get('topic');
+    const qParam = params.get('q');
+
+    if (topicId) {
+      const found = ALL_FACTCHECK_CASES.find((c) => c.id === topicId);
+      if (found) {
+        void handleRunFactCheck(found.query, true);
+        return;
+      }
+    }
+    if (qParam && qParam.trim()) {
+      void handleRunFactCheck(qParam.trim(), true);
+    }
+  }, []);
 
   const handleResetHome = () => {
     if (isRunning) return;
@@ -150,6 +167,14 @@ export default function App() {
     setRetrievedSources([]);
     setAtomicPreview([]);
     setSteps(createInitialPipelineSteps());
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('topic');
+      url.searchParams.delete('q');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // Ignore
+    }
   };
 
   const handleSaveApiConfig = (nextCfg: ApiConfig) => {
@@ -170,16 +195,14 @@ export default function App() {
     <div
       className={`min-h-screen flex flex-col theme-surface-transition ${
         activeVerdict === 'rumor'
-          ? 'bg-gradient-to-b from-[#FEF2F2]/75 via-[#F8FAFC] to-[#F8FAFC]'
+          ? 'bg-gradient-to-b from-[#FDF2F2]/65 via-[#F9F8F6] to-[#F9F8F6]'
           : activeVerdict === 'science'
-            ? 'bg-gradient-to-b from-[#EEF6FC]/85 via-[#F8FAFC] to-[#F8FAFC]'
-            : 'bg-[#F8FAFC]'
+            ? 'bg-gradient-to-b from-[#EEF5FB]/75 via-[#F9F8F6] to-[#F9F8F6]'
+            : 'bg-[#F9F8F6]'
       }`}
     >
       <HeaderBar
         activeVerdict={activeVerdict}
-        apiConfig={apiConfig}
-        guardedCount={guardedCount}
         onOpenCompliance={() => setIsComplianceOpen(true)}
         onResetHome={handleResetHome}
       />
@@ -191,7 +214,7 @@ export default function App() {
           activeVerdict={activeVerdict}
           recentQueries={recentQueries}
           onQueryChange={setQuery}
-          onSubmit={handleRunFactCheck}
+          onSubmit={(q) => void handleRunFactCheck(q)}
         />
 
         <div ref={resultSectionRef} className="scroll-mt-16">
@@ -210,23 +233,22 @@ export default function App() {
               result={result}
               onOpenCardModal={handleOpenCardModal}
               onOpenApiModal={() => setIsComplianceOpen(true)}
-              onCopySuccess={incrementGuardedCount}
             />
           )}
         </div>
       </main>
 
       <footer
-        className={`border-t border-[#E2E8F0] bg-white/85 pt-4 text-center text-[11px] text-[#64748B] sm:text-xs ${
+        className={`border-t border-[#E6E3DC] bg-white/80 pt-4 text-center text-[11px] text-[#525B6B] sm:text-xs ${
           result ? 'pb-24 lg:pb-4' : 'pb-4'
         }`}
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4">
           <span className="font-bold text-[#063B70]">
             杭州医学院护理专业 · 《“护”眼识谣》1925–2026 求真博爱
           </span>
           <span className="hidden sm:inline">·</span>
-          <span>内置 {ALL_FACTCHECK_CASES.length} 大高频循证专题 · 杭州医学院护理专业背书（AI 辅助科普不替代临床诊疗）</span>
+          <span>内置 {ALL_FACTCHECK_CASES.length} 大核验循证专题（科普参考不替代临床诊疗）</span>
         </div>
       </footer>
 
@@ -234,9 +256,7 @@ export default function App() {
         isOpen={isCardModalOpen}
         initialMode={cardModalMode}
         result={result}
-        guardedCount={guardedCount}
         onClose={() => setIsCardModalOpen(false)}
-        onExportSuccess={incrementGuardedCount}
       />
 
       <ComplianceModal
