@@ -1,4 +1,3 @@
-import { AGENT_1_SYSTEM_PROMPT, AGENT_2_SYSTEM_PROMPT } from '../data/agentPrompts';
 import type {
   ApiConfig,
   AuthoritySource,
@@ -240,36 +239,41 @@ async function tryLiveApiFactCheck(
     .map((s) => `[${s.id}] ${s.title}（${s.organization}，${s.year}）：${s.snippet}`)
     .join('\n');
 
-  const combinedPrompt = `${AGENT_1_SYSTEM_PROMPT}\n\n同时扮演：\n${AGENT_2_SYSTEM_PROMPT}\n\n请优先参考央视网、国家卫健委、中国疾控中心、丁香医生及三甲医院的权威理论与数据依据。微信话术请务必像真实 00 后跟爸妈发微信（自然口语、短句温暖、不要 AI 播音腔）。请只返回一个严格合法的 JSON 对象（不要 markdown 代码块），字段如下：
+  const combinedPrompt = `你是“杭医循证核查员 + 亲情沟通翻译官”。
+规则：
+1. 严谨循证：优先参考央视网、国家卫健委、中国疾控中心、丁香医生及三甲医院共识，不编造具体论文网址。
+2. 微信话术像真实 00 后跟爸妈发微信：自然口语、短句温暖、无 AI 播音腔；以普通年轻人视角说话，绝不自称“医学生/护理学/老师教的”；末尾自然带权威平台背书。
+3. 控制精炼字数以极速响应，只返回严格合法 JSON：
 {
   "verdict": "rumor" | "science" | "uncertain",
-  "verdictBadge": "如：高危谣言 · 切勿轻信 或 科学可信 · 推荐践行",
-  "verdictHeadline": "一句话核心结论（含关键数据更佳）",
-  "riskOrTrustLevel": 1到5的整数,
-  "riskLabel": "如：高危误导 ★★★★★ 或 循证推荐 ★★★★★",
-  "category": "分类标签",
-  "atomicClaims": [{"id":"c1","text":"原子论断","status":"false|true|misleading|unverified","explanation":"解析","citationIds":[1]}],
-  "medicalAnalysis": "带[1]引用的医学原理解析（尽量给出具体生理/临床数据）",
-  "nursingTip": "杭医护理贴士：...",
-  "keyMetric": "一条最核心的量化理论/实测数据标签，例如：血液 pH 恒定 7.35-7.45",
-  "sourceOrg": "权威依据机构名，如：国家卫健委 / 中华医学会 / 丁香医生",
-  "sourceTitle": "权威指南或科普标题",
-  "cardSummaryPoints": ["要点1","要点2","要点3"],
+  "verdictBadge": "8字内标签，如：常见误区 · 理性看待",
+  "verdictHeadline": "24字内一句话结论",
+  "riskOrTrustLevel": 1到5整数,
+  "riskLabel": "如：科学可信 ★★★★☆",
+  "category": "4字分类",
+  "atomicClaims": [{"id":"c1","text":"18字内核心论断","status":"false|true|misleading|unverified","explanation":"35字内解析","citationIds":[1]}],
+  "medicalAnalysis": "95字内带[1]引用的医学原理解析，含关键生理或临床数据",
+  "nursingTip": "杭医护理贴士：35字内实用建议",
+  "keyMetric": "18字内核心数据标签",
+  "sourceOrg": "权威机构名，如：国家卫健委 / 丁香医生",
+  "sourceTitle": "权威科普或指南标题",
+  "cardSummaryPoints": ["20字内要点1","20字内要点2","20字内要点3"],
   "wechatReplies": {
-    "affectionate": "子女撒娇版话术（普通年轻人视角，85-135字，末尾自然带权威平台背书）",
-    "nursing": "权威背书版话术（普通年轻人视角，不要自称医学生，末尾附央视网/国家卫健委/三甲医院背书）",
-    "metaphor": "生活比喻版话术（普通年轻人视角，用日常比喻讲清，85-135字）"
+    "affectionate": "子女撒娇版（55-85字，普通年轻人视角，温暖口语+权威背书）",
+    "nursing": "权威背书版（55-85字，普通年轻人视角，严禁自称医学生，附央视/卫健委/三甲医院背书）",
+    "metaphor": "生活比喻版（55-85字，用日常比喻讲清原理）"
   },
   "contrast": {
-    "bluntMessage": "反面教材：直男硬刚回复",
-    "bluntConsequence": "硬刚后的冷战翻车后果",
-    "parentWarmReply": "发送高情商嘴替后爸妈的温暖秒回",
-    "socialShareHook": "适合发朋友圈/小红书的一句话战报标题"
+    "bluntMessage": "20字内反面硬刚回复",
+    "bluntConsequence": "20字内冷战后果",
+    "parentWarmReply": "22字内爸妈温暖回复",
+    "socialShareHook": "22字内朋友圈战报标题"
   }
-}`;
+}
+注意：atomicClaims 严格返回 2 条。`;
 
-  const userPrompt = `待核查健康说法：${query}\n\n本地检索到的参考资料：\n${
-    sourceContext || '本地库未命中该冷门主题，请结合权威医学共识进行严谨循证核查，严禁杜撰不存在的论文链接。'
+  const userPrompt = `待核查健康说法：${query}${
+    sourceContext ? `\n参考资料：\n${sourceContext}` : ''
   }`;
 
   let response: Response;
@@ -277,7 +281,9 @@ async function tryLiveApiFactCheck(
     const endpoint = apiConfig.baseUrl.replace(/\/+$/, '') + '/chat/completions';
     const payload: Record<string, unknown> = {
       model: apiConfig.model || 'deepseek-chat',
-      temperature: 0.25,
+      temperature: 0.2,
+      max_tokens: 720,
+      response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: combinedPrompt },
         { role: 'user', content: userPrompt },
@@ -315,6 +321,7 @@ async function tryLiveApiFactCheck(
       body: JSON.stringify({
         systemPrompt: combinedPrompt,
         userPrompt,
+        cacheQuery: query.trim().toLowerCase(),
         model: apiConfig.model || 'deepseek-chat',
       }),
     });
@@ -477,10 +484,27 @@ export async function runDualAgentPipeline(
 
   let liveResult: FactCheckResult | null = null;
   if (shouldUseLiveApi) {
+    const progressMessages = [
+      '正在检索权威医学共识与临床数据…',
+      '正在拆解核心要点并核对循证口径…',
+      '正在润色 3 风格高情商微信口语…',
+    ];
+    let msgIdx = 0;
+    const progressTimer = setInterval(() => {
+      msgIdx = (msgIdx + 1) % progressMessages.length;
+      steps = updateStepList(steps, 'agent1', {
+        status: 'running',
+        log: progressMessages[msgIdx],
+      });
+      callbacks.onStepUpdate(steps);
+    }, 1500);
+
     try {
       liveResult = await tryLiveApiFactCheck(query, activeSources, apiConfig);
     } catch {
       liveResult = null;
+    } finally {
+      clearInterval(progressTimer);
     }
 
     if (!liveResult && activeSources.length === 0) {

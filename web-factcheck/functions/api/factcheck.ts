@@ -63,11 +63,12 @@ export async function onRequestPost(context: {
     );
   }
 
-  let body: { systemPrompt?: string; userPrompt?: string; model?: string };
+  let body: { systemPrompt?: string; userPrompt?: string; cacheQuery?: string; model?: string };
   try {
     body = (await context.request.json()) as {
       systemPrompt?: string;
       userPrompt?: string;
+      cacheQuery?: string;
       model?: string;
     };
   } catch {
@@ -94,8 +95,9 @@ export async function onRequestPost(context: {
   const baseUrl = (context.env.LLM_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/+$/, '');
   const model = context.env.LLM_MODEL || body.model || 'deepseek-chat';
 
-  // Edge Cache lookup for identical obscure queries (saves API tokens!)
-  const cacheKeyHash = await hashCacheKey(`${model}:${body.userPrompt.trim().toLowerCase()}`);
+  // Edge Cache lookup for identical obscure queries (saves API tokens & responds in <100ms!)
+  const normalizedQuery = (body.cacheQuery || body.userPrompt).trim().toLowerCase();
+  const cacheKeyHash = await hashCacheKey(`v2:${model}:${normalizedQuery}`);
   const cacheUrl = new URL(`https://factcheck-cache.internal/${cacheKeyHash}`);
   const cacheReq = new Request(cacheUrl.toString(), { method: 'GET' });
   const cfCaches = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
@@ -121,8 +123,9 @@ export async function onRequestPost(context: {
     },
     body: JSON.stringify({
       model,
-      temperature: 0.25,
-      max_tokens: 1400,
+      temperature: 0.2,
+      max_tokens: 720,
+      response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: body.systemPrompt },
         { role: 'user', content: body.userPrompt },
