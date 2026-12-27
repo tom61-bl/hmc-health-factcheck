@@ -507,7 +507,13 @@ export async function runDualAgentPipeline(
       clearInterval(progressTimer);
     }
 
-    if (!liveResult && activeSources.length === 0) {
+    if (liveResult) {
+      activeSources = liveResult.sources;
+      callbacks.onSourcesRetrieved(activeSources);
+      if (liveResult.atomicClaims.length > 0) {
+        callbacks.onAtomicPreview(liveResult.atomicClaims.map((c) => c.text));
+      }
+    } else if (activeSources.length === 0) {
       const liveLiterature = await fetchZeroKeyMedicalFallback(query);
       if (liveLiterature.length > 0) {
         activeSources = liveLiterature;

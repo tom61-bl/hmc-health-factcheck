@@ -71,10 +71,18 @@ export function RumorInputBench({
     onSubmit(preset.query);
   };
 
-  // Interleave red rumors & blue science into compact 5-item single-row batches
-  const allRumors = [...PRESET_CASES, ...EXTENDED_FACTCHECK_CASES].filter(
+  // Interleave red rumors & blue science into compact 5-item single-row batches,
+  // prioritizing flagship nursing clinical safety cases (grapefruit + BP meds, cephalosporin + alcohol) first
+  const PRIORITY_RUMOR_IDS = ['grapefruit-bp-meds', 'vinegar-vessels', 'cephalosporin-alcohol', 'celery-stop-meds'];
+  const rawRumors = [...PRESET_CASES, ...EXTENDED_FACTCHECK_CASES].filter(
     (p) => p.expectedVerdict === 'rumor',
   );
+  const allRumors = [
+    ...PRIORITY_RUMOR_IDS.map((id) => rawRumors.find((r) => r.id === id)).filter(
+      (r): r is PresetCase => Boolean(r),
+    ),
+    ...rawRumors.filter((r) => !PRIORITY_RUMOR_IDS.includes(r.id)),
+  ];
   const allSciences = [...PRESET_CASES, ...EXTENDED_FACTCHECK_CASES].filter(
     (p) => p.expectedVerdict === 'science',
   );
@@ -123,6 +131,9 @@ export function RumorInputBench({
             不吵架的亲情嘴替
           </span>
         </h1>
+        <p className="mt-1 text-[11px] font-medium text-[#525B6B] sm:text-xs">
+          不止判真假：一键切称呼的微信嘴替 · 适老化大字卡 · 语音念给爸妈听
+        </p>
       </div>
 
       {/* Mascot Coach Speech Bubble */}
