@@ -54,7 +54,7 @@ export function HeaderBar({
                       : 'bg-white text-[#525B6B] ring-1 ring-[#E6E3DC]'
                 }`}
               >
-                {isRumor ? '误区警示' : isScience ? '科学可信' : '杭医护理循证'}
+                {isRumor ? '高危别信' : isScience ? '科学可信' : '医学院循证'}
               </span>
             </div>
           </div>
@@ -65,10 +65,10 @@ export function HeaderBar({
           type="button"
           onClick={onOpenCompliance}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E6E3DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#525B6B] transition hover:border-[#0B5AA2]/40 hover:text-[#063B70]"
-          aria-label="AI 合规与说明"
+          aria-label="关于与循证依据"
         >
           <ShieldCheck className="h-3.5 w-3.5 text-[#0B5AA2]" />
-          <span>合规说明</span>
+          <span>关于 & 依据</span>
         </button>
       </div>
     </header>

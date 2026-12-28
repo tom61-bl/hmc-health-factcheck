@@ -35,6 +35,19 @@ interface DualTrackResultProps {
 const RECIPIENT_OPTIONS = ['爸妈', '妈', '爸', '家族群', '长辈'] as const;
 type RecipientOption = (typeof RECIPIENT_OPTIONS)[number];
 
+const STYLE_DISPLAY_LABELS: Record<WeChatStyleKey, string> = {
+  affectionate: '软一点哄着说',
+  nursing: '搬出央视卫健委',
+  metaphor: '打比方更好懂',
+};
+
+const HIGH_RISK_MED_CASE_IDS = new Set([
+  'grapefruit-bp-meds',
+  'cephalosporin-alcohol',
+  'celery-stop-meds',
+  'stroke-bloodletting',
+]);
+
 function applyRecipientSalutation(message: string, recipient: RecipientOption): string {
   const replaced = message.replace(
     /^(爸妈|家人们|妈|爸|阿姨\/爸妈|叔婶|大伯阿姨|爸\/叔|家里长辈)/,
@@ -146,6 +159,10 @@ export function DualTrackResult({
 
   const isRumor = result.verdict === 'rumor';
   const isScience = result.verdict === 'science';
+  const isHighRiskMed =
+    isRumor &&
+    (HIGH_RISK_MED_CASE_IDS.has(result.matchedCaseId ?? '') ||
+      /降压药|头孢|停药|阿莫西林|放血/.test(result.query));
   const activeReply = result.wechatReplies[selectedStyle];
   const computedMessage = applyRecipientSalutation(activeReply.message, recipient);
   const finalWeChatMessage = isEditing ? editedText : computedMessage;
@@ -319,6 +336,12 @@ export function DualTrackResult({
               </span>
             </div>
 
+            {isHighRiskMed && (
+              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDF2F2] px-2.5 py-1 text-[11px] font-extrabold text-[#C81E1E] ring-1 ring-[#F8CACA]">
+                <span>📞 涉及用药安全，建议直接打电话提醒</span>
+              </div>
+            )}
+
             <h2 className="text-base font-black leading-snug text-[#14181F] sm:text-xl">
               {result.verdictHeadline}
             </h2>
@@ -363,12 +386,12 @@ export function DualTrackResult({
                 {copiedLink ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-[#15803D]" />
-                    <span className="text-[#15803D]">已复制直达链接</span>
+                    <span className="text-[#15803D]">已复制链接</span>
                   </>
                 ) : (
                   <>
                     <Link2 className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>复制本条链接</span>
+                    <span>转发这条</span>
                   </>
                 )}
               </button>
@@ -379,7 +402,7 @@ export function DualTrackResult({
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E6E3DC] bg-[#F9F8F6] px-2.5 text-xs font-bold text-[#14181F] transition hover:border-[#C81E1E]/40 hover:bg-[#FDF2F2]"
               >
                 <Flame className="h-3.5 w-3.5 text-[#C81E1E]" />
-                <span>晒对比战报</span>
+                <span>硬刚vs温柔图</span>
               </button>
             </div>
           </div>
@@ -407,7 +430,7 @@ export function DualTrackResult({
             }`}
           >
             <MessageCircleHeart className="h-4 w-4" />
-            <span>高情商嘴替（直接发群）</span>
+            <span>怎么回（不吵架）</span>
           </button>
           <button
             type="button"
@@ -419,7 +442,7 @@ export function DualTrackResult({
             }`}
           >
             <BookOpenCheck className="h-4 w-4" />
-            <span>医学依据（{hydratedSources.length} 出处）</span>
+            <span>凭什么信（{hydratedSources.length} 篇）</span>
           </button>
         </div>
       </div>
@@ -445,8 +468,8 @@ export function DualTrackResult({
                   </h3>
                   <p className="text-xs text-[#525B6B]">
                     {copied
-                      ? '已复制！直接去微信家族群粘贴发送'
-                      : '选称呼、切风格、可微调，一键发群不伤和气'}
+                      ? '已复制！去《相亲相爱一家人》长按粘贴吧 👇'
+                      : '挑一句顺口的，点底部直接复制发群'}
                   </p>
                 </div>
               </div>
@@ -463,7 +486,7 @@ export function DualTrackResult({
                     : 'text-[#525B6B]'
                 }`}
               >
-                ✨ 温柔拿捏版
+                ✨ 温柔这么回
               </button>
               <button
                 type="button"
@@ -474,7 +497,7 @@ export function DualTrackResult({
                     : 'text-[#525B6B] hover:text-[#C81E1E]'
                 }`}
               >
-                💥 硬刚翻车反面教材
+                💥 千万别这么回
               </button>
             </div>
 
@@ -483,7 +506,6 @@ export function DualTrackResult({
                 {/* 3 Tone Switcher */}
                 <div className="grid grid-cols-3 gap-1.5">
                   {styleOptions.map((key) => {
-                    const variant = result.wechatReplies[key];
                     const isSelected = selectedStyle === key;
                     return (
                       <button
@@ -499,7 +521,7 @@ export function DualTrackResult({
                             : 'border-[#E6E3DC] bg-[#F9F8F6] text-[#525B6B] hover:bg-white'
                         }`}
                       >
-                        {variant.shortLabel}
+                        {STYLE_DISPLAY_LABELS[key]}
                       </button>
                     );
                   })}
@@ -595,7 +617,7 @@ export function DualTrackResult({
                   <div className="flex items-start justify-end gap-2">
                     <div className="w-full max-w-[88%]">
                       <div className="mb-1 text-right text-[10px] text-[#6B7280]">
-                        我 · {activeReply.shortLabel}
+                        我 · {STYLE_DISPLAY_LABELS[selectedStyle]}
                       </div>
                       {isEditing ? (
                         <textarea
@@ -628,7 +650,7 @@ export function DualTrackResult({
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#063B70]">
                     <BookOpenCheck className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>爸妈不信？{hydratedSources.length} 篇权威推文/原文直链</span>
+                    <span>爸妈不信？直接甩这 {hydratedSources.length} 篇原文</span>
                   </span>
                   <button
                     type="button"
@@ -642,7 +664,7 @@ export function DualTrackResult({
                         .join('\n');
                       void handleCopySourceProof(
                         'combo',
-                        `${finalWeChatMessage}\n\n📎 权威交叉验证直链：\n${proofLines}`,
+                        `${finalWeChatMessage}\n\n📎 权威原文参考：\n${proofLines}`,
                       );
                     }}
                     className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#0B5AA2] ring-1 ring-[#C5DCF2] transition hover:bg-[#0B5AA2] hover:text-white"
@@ -655,7 +677,7 @@ export function DualTrackResult({
                     ) : (
                       <>
                         <Copy className="h-3 w-3" />
-                        <span>话术+3条链接一起复制</span>
+                        <span>连话术带链接全复制</span>
                       </>
                     )}
                   </button>
@@ -781,7 +803,7 @@ export function DualTrackResult({
                 }`}
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                <span>{copied ? '已复制话术' : '一键复制发家族群'}</span>
+                <span>{copied ? '已复制话术' : '一键复制发微信'}</span>
               </button>
               <button
                 type="button"
@@ -793,7 +815,7 @@ export function DualTrackResult({
                 }`}
               >
                 <ImageDown className="h-4 w-4" />
-                <span>生成长辈大字卡</span>
+                <span>生成长辈大字图</span>
               </button>
             </div>
           </div>
@@ -939,6 +961,15 @@ export function DualTrackResult({
         </div>
       </div>
 
+      {/* Action Guidance Toast on Copy */}
+      {(copied || copiedSourceKey === 'combo') && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 lg:bottom-8">
+          <div className="rounded-full bg-[#14181F]/92 px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md">
+            已复制！去《相亲相爱一家人》长按粘贴吧 👇
+          </div>
+        </div>
+      )}
+
       {/* Mobile Fixed Thumb-Reach Action Bar (< lg) */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E6E3DC] bg-white/95 px-3.5 py-2.5 shadow-[0_-4px_20px_rgba(20,24,31,0.06)] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2">
@@ -950,7 +981,7 @@ export function DualTrackResult({
             }`}
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            <span>{copied ? '已复制话术' : '一键复制嘴替'}</span>
+            <span>{copied ? '已复制话术' : '一键复制发微信'}</span>
           </button>
           <button
             type="button"
@@ -962,7 +993,7 @@ export function DualTrackResult({
             }`}
           >
             <ImageDown className="h-4 w-4" />
-            <span>导出大字卡 PNG</span>
+            <span>生成长辈大字图</span>
           </button>
         </div>
       </div>

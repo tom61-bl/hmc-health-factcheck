@@ -69,9 +69,9 @@ export function AgentPipelineViz({
             <p className="truncate text-xs font-semibold text-[#14181F]">
               {isRunning
                 ? isParallelAgents
-                  ? '双 Agent 并行协作：Agent 1 循证核查 ∥ Agent 2 亲情嘴替生成…'
-                  : activeStep?.log || '正在循证核查并生成亲情嘴替…'
-                : `双 Agent 循证完成 · 拆解 ${atomicPreview.length} 要点 · 依据 ${retrievedSources.length} 份来源${
+                  ? '双核并行：一边核对权威资料，一边写微信嘴替…'
+                  : activeStep?.log || '正在翻资料核对并写微信嘴替…'
+                : `核查完成 · ${atomicPreview.length} 个要点 · ${retrievedSources.length} 篇原文交叉印证${
                     elapsedMs !== null && elapsedMs >= 100
                       ? ` · ${(elapsedMs / 1000).toFixed(1)}s`
                       : ' · 瞬时命中'
@@ -100,7 +100,7 @@ export function AgentPipelineViz({
             onClick={() => setIsExpanded((prev) => !prev)}
             className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#E6E3DC] bg-[#F9F8F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#525B6B] transition hover:text-[#063B70]"
           >
-            <span>{isExpanded ? '收起路径' : '查看路径'}</span>
+            <span>{isExpanded ? '收起' : '看核查过程'}</span>
             {isExpanded ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (

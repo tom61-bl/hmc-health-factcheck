@@ -104,12 +104,12 @@ export function RumorInputBench({
         : 'welcome';
 
   const mascotMessage = isRunning
-    ? '护小青正在飞速核对央视与国家卫健委指南，顺便帮你写高情商嘴替…'
+    ? '护小青正在翻权威资料核对，顺便帮你写不吵架的话术…'
     : isRumor
       ? '警报！这条养生帖很坑人，快滑下去复制【高情商嘴替】温柔拦住爸妈！'
       : isScience
         ? '太棒啦！这次爸妈转的是真科普，快发句高情商夸夸给他们点个赞👍'
-        : '爸妈又往家族群转养生神文了？丢给我，1 秒生成不吵架的【亲情嘴替】+ 大字卡！';
+        : '把群里那句话贴下面，顺便点个「高血压吃柚子」先试试手感👇';
 
   return (
     <section className="mx-auto max-w-4xl">
@@ -117,7 +117,7 @@ export function RumorInputBench({
       <div className="mb-3 text-center sm:mb-4">
         <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EEF6FC] px-3 py-0.5 text-[11px] font-bold text-[#063B70] sm:text-xs">
           <Sparkles className="h-3 w-3 text-[#0B5AA2]" />
-          <span>杭州医学院护理循证兜底 · 专治家族群养生谣言</span>
+          <span>杭州医学院循证 · 专治家族群养生坑</span>
         </div>
         <h1 className="text-xl font-black leading-tight tracking-tight text-[#0F172A] sm:text-3xl">
           爸妈又转养生帖？1 秒生成
@@ -132,7 +132,7 @@ export function RumorInputBench({
           </span>
         </h1>
         <p className="mt-1 text-[11px] font-medium text-[#525B6B] sm:text-xs">
-          不止判真假：一键切称呼的微信嘴替 · 适老化大字卡 · 语音念给爸妈听
+          查完直接发：微信嘴替 · 长辈大字图 · 慢速念给爸妈听
         </p>
       </div>
 
@@ -164,7 +164,7 @@ export function RumorInputBench({
                   }
                 }
               }}
-              placeholder="粘贴爸妈刚转进家族群的说法，例如：高血压能吃柚子吗、喝醋软化血管…"
+              placeholder="贴进爸妈转的话，比如：吃柚子影响降压药吗？"
               className="w-full resize-none bg-transparent text-base leading-snug text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
             />
             {query && !isRunning && (
@@ -179,18 +179,7 @@ export function RumorInputBench({
             )}
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2">
-            <div className="flex items-center gap-3 text-[11px] text-[#64748B] sm:text-xs">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#D92D20]" />
-                谣言警示红
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#0B5AA2]" />
-                科学杭医蓝
-              </span>
-            </div>
-
+          <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#F1F5F9] pt-2">
             <button
               type="submit"
               disabled={!query.trim() || isRunning}
@@ -203,11 +192,11 @@ export function RumorInputBench({
               {isRunning ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>极速核查中…</span>
+                  <span>查证 & 写话术…</span>
                 </>
               ) : (
                 <>
-                  <span>生成不吵架嘴替</span>
+                  <span>嘴替帮我回</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}

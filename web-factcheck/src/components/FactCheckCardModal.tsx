@@ -110,7 +110,7 @@ export function FactCheckCardModal({
                   : '长辈大字《清朗科普卡》'}
             </h3>
             <p className="text-[11px] text-[#525B6B] sm:text-xs">
-              1080×1440 高清 PNG · 含杭医校徽与本条专题直达二维码
+              手机高清竖图 · 扫码就能看同款解释
             </p>
           </div>
           <button
@@ -139,7 +139,7 @@ export function FactCheckCardModal({
             >
               <ImageDown className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
-                👴 <span className="hidden sm:inline">发家族群 · </span>长辈大字卡
+                👴 <span className="hidden sm:inline">发家族群 · </span>长辈大字图
               </span>
             </button>
             <button
@@ -153,7 +153,7 @@ export function FactCheckCardModal({
             >
               <Flame className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
-                🔥 <span className="hidden sm:inline">晒朋友圈 · </span>对比战报卡
+                🔥 <span className="hidden sm:inline">晒朋友圈 · </span>硬刚vs温柔
               </span>
             </button>
           </div>
@@ -164,7 +164,7 @@ export function FactCheckCardModal({
           {isGenerating || (!dataUrl && !hasError) ? (
             <div className="flex h-72 flex-col items-center justify-center gap-3 text-xs text-[#525B6B] sm:text-sm">
               <Loader2 className="h-8 w-8 animate-spin text-[#0B5AA2]" />
-              <span>正在排版 1080×1440 报刊级海报…</span>
+              <span>正在排版报刊级高清竖图…</span>
             </div>
           ) : dataUrl ? (
             <img
@@ -190,7 +190,7 @@ export function FactCheckCardModal({
           >
             {copiedSocial ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             <span>
-              {copiedSocial ? '已复制分享文案 + 直达链接' : '复制小红书/朋友圈分享文案'}
+              {copiedSocial ? '已复制配文，去发朋友圈吧' : '复制配文发朋友圈'}
             </span>
           </button>
 
@@ -211,12 +211,12 @@ export function FactCheckCardModal({
             {downloaded ? (
               <>
                 <Check className="h-4 w-4" />
-                <span>已开始下载 PNG</span>
+                <span>已保存高清竖图</span>
               </>
             ) : (
               <>
                 <Download className="h-4 w-4" />
-                <span>一键下载 PNG 高清大图</span>
+                <span>{posterMode === 'youth' ? '保存对比竖图' : '保存长辈大字图'}</span>
               </>
             )}
           </button>
