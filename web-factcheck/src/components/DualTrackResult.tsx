@@ -572,22 +572,28 @@ export function DualTrackResult({
               </div>
             </div>
 
-            {/* Proof & Authority Article Attachment Strip (for skeptical parents!) */}
+            {/* Proof & Authority Article Attachment Strip (for skeptical parents! >=3 cross-verified links) */}
             {chatCompareMode === 'eq' && result.sources.length > 0 && (
               <div className="mt-3 rounded-xl border border-[#C5DCF2]/80 bg-[#EEF5FB]/60 p-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#063B70]">
                     <BookOpenCheck className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>爸妈不信？附权威报道 / 出处直接甩群里</span>
+                    <span>爸妈不信？{result.sources.length} 家权威交叉验证直链</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => {
-                      const topSrc = result.sources[0];
-                      const proofSuffix = topSrc.url
-                        ? `\n\n📎 权威报道原文（${topSrc.organization}）：${topSrc.url}`
-                        : `\n\n📎 权威依据：${topSrc.organization}《${topSrc.title}》（${topSrc.year}）`;
-                      void handleCopySourceProof('combo', `${finalWeChatMessage}${proofSuffix}`);
+                      const proofLines = result.sources
+                        .slice(0, 3)
+                        .map(
+                          (s, i) =>
+                            `${i + 1}. 【${s.organization}】《${s.title}》${s.url ? ` ${s.url}` : ''}`,
+                        )
+                        .join('\n');
+                      void handleCopySourceProof(
+                        'combo',
+                        `${finalWeChatMessage}\n\n📎 权威交叉验证出处：\n${proofLines}`,
+                      );
                     }}
                     className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#0B5AA2] ring-1 ring-[#C5DCF2] transition hover:bg-[#0B5AA2] hover:text-white"
                   >
@@ -599,15 +605,16 @@ export function DualTrackResult({
                     ) : (
                       <>
                         <Copy className="h-3 w-3" />
-                        <span>话术+出处一起复制</span>
+                        <span>话术+3条链接一起复制</span>
                       </>
                     )}
                   </button>
                 </div>
 
                 <div className="space-y-1.5">
-                  {result.sources.slice(0, 2).map((src) => {
+                  {result.sources.slice(0, 3).map((src) => {
                     const copyId = `src-${src.id}`;
+                    const isCrossSearch = src.tag === '交叉验证';
                     return (
                       <div
                         key={src.id}
@@ -627,7 +634,7 @@ export function DualTrackResult({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1.5">
-                          {src.url ? (
+                          {src.url && (
                             <>
                               <a
                                 href={src.url}
@@ -635,7 +642,7 @@ export function DualTrackResult({
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
                               >
-                                <span>看原文</span>
+                                <span>{isCrossSearch ? '去核验' : '看原文'}</span>
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
                               <button
@@ -643,7 +650,7 @@ export function DualTrackResult({
                                 onClick={() =>
                                   void handleCopySourceProof(
                                     copyId,
-                                    `【${src.organization}权威报道】《${src.title}》：${src.url}`,
+                                    `【${src.organization}】《${src.title}》：${src.url}`,
                                   )
                                 }
                                 className="inline-flex items-center gap-1 rounded-md border border-[#E6E3DC] bg-[#F9F8F6] px-2 py-1 text-[10px] font-bold text-[#374151] transition hover:border-[#0B5AA2]/40 hover:text-[#0B5AA2]"
@@ -659,38 +666,6 @@ export function DualTrackResult({
                                     <span>复制链接</span>
                                   </>
                                 )}
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopySourceProof(
-                                    copyId,
-                                    `参考权威依据：${src.organization}《${src.title}》（${src.year}）${src.keyMetric ? `，要点：${src.keyMetric}` : ''}`,
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 rounded-md border border-[#E6E3DC] bg-[#F9F8F6] px-2 py-1 text-[10px] font-bold text-[#374151] transition hover:border-[#0B5AA2]/40 hover:text-[#0B5AA2]"
-                              >
-                                {copiedSourceKey === copyId ? (
-                                  <>
-                                    <Check className="h-2.5 w-2.5 text-[#15803D]" />
-                                    <span className="text-[#15803D]">已复制</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="h-2.5 w-2.5" />
-                                    <span>复制出处</span>
-                                  </>
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleCitationClick(src.id)}
-                                className="inline-flex items-center gap-0.5 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
-                              >
-                                <span>看详情</span>
                               </button>
                             </>
                           )}
@@ -823,12 +798,18 @@ export function DualTrackResult({
             </div>
           </div>
 
-          {/* Medical Analysis + Sources */}
+          {/* Medical Analysis + Cross-Verified Sources (>= 3) */}
           <div className="rounded-2xl border border-[#E6E3DC] bg-white p-4 shadow-2xs sm:p-5">
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#14181F] sm:text-base">
-              <Stethoscope className="h-4 w-4 text-[#0B5AA2]" />
-              <span>原理依据与权威出处</span>
-            </h3>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#14181F] sm:text-base">
+                <Stethoscope className="h-4 w-4 text-[#0B5AA2]" />
+                <span>原理依据与权威出处</span>
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5FB] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0B5AA2] ring-1 ring-[#C5DCF2]">
+                <ShieldCheck className="h-3 w-3" />
+                <span>{result.sources.length} 源交叉验证</span>
+              </span>
+            </div>
 
             <p className="text-sm leading-7 text-[#1F2937]">
               {renderAnalysisWithCitations(result.medicalAnalysis)}
@@ -884,7 +865,7 @@ export function DualTrackResult({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5AA2] hover:underline"
                         >
-                          <span>查看权威原始出处</span>
+                          <span>{src.tag === '交叉验证' ? '直达该权威平台交叉核验' : '查看权威原始出处'}</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       </div>

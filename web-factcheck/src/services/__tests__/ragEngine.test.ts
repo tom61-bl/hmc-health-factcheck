@@ -58,6 +58,24 @@ describe('Knowledge Base Integrity Guardrails (Zero Fake Homepage URLs)', () => 
       }
     }
   });
+
+  it('enforces >= 3 cross-verified authoritative sources with real non-homepage URLs on every topic', () => {
+    const bareHomepageRegex = /^https?:\/\/[^/]+\/?$/i;
+    for (const item of ALL_FACTCHECK_CASES) {
+      const normalized = normalizeCitations({
+        ...item.result,
+        query: item.query,
+        engineMode: 'demo',
+        checkedAt: '12:00:00',
+      });
+      expect(normalized.sources.length).toBeGreaterThanOrEqual(3);
+      for (const src of normalized.sources) {
+        expect(src.url).toBeTruthy();
+        expect(src.url).toMatch(/^https:\/\//);
+        expect(bareHomepageRegex.test(src.url!.trim())).toBe(false);
+      }
+    }
+  });
 });
 
 describe('High-Risk Clinical & Free-Input Golden Set (Positive Matches)', () => {
