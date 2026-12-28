@@ -73,6 +73,7 @@ describe('Knowledge Base Integrity Guardrails (Zero Fake Homepage URLs)', () => 
         expect(src.url).toBeTruthy();
         expect(src.url).toMatch(/^https:\/\//);
         expect(bareHomepageRegex.test(src.url!.trim())).toBe(false);
+        expect(src.url!.includes('weixin.sogou.com')).toBe(false);
       }
     }
   });

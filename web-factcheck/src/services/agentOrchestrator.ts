@@ -234,7 +234,7 @@ function buildUncertainResult(
 }
 
 const PUBLIC_WORKER_PROXY_URL = 'https://api.hmc-factcheck.workers.dev/api/factcheck';
-const LIVE_CACHE_PREFIX = 'hmc_live_v5_';
+const LIVE_CACHE_PREFIX = 'hmc_live_v6_';
 
 function readSessionLiveCache(query: string): FactCheckResult | null {
   try {

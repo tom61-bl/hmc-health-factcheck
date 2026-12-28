@@ -97,10 +97,15 @@ export function DualTrackResult({
 
   useEffect(() => {
     setHydratedSources(result.sources);
-    const hasFallbackSearchUrl = result.sources.some(
-      (s) => !s.url || s.url.includes('weixin.sogou.com'),
+    const needsDirectHydration = result.sources.some(
+      (s) =>
+        !s.url ||
+        s.url.includes('weixin.sogou.com') ||
+        s.url.includes('dxy.com/search') ||
+        s.url.includes('search.cctv.com') ||
+        s.url.includes('pubmed.ncbi.nlm.nih.gov/?term='),
     );
-    if (!hasFallbackSearchUrl) return;
+    if (!needsDirectHydration) return;
 
     let cancelled = false;
     fetch(
@@ -110,7 +115,12 @@ export function DualTrackResult({
       .then((data: { articles?: FactCheckResult['sources'] } | null) => {
         if (cancelled || !data?.articles || data.articles.length === 0) return;
         const verifiedDirect = result.sources.filter(
-          (s) => s.url && !s.url.includes('weixin.sogou.com'),
+          (s) =>
+            s.url &&
+            !s.url.includes('weixin.sogou.com') &&
+            !s.url.includes('dxy.com/search') &&
+            !s.url.includes('search.cctv.com') &&
+            !s.url.includes('pubmed.ncbi.nlm.nih.gov/?term='),
         );
         const seen = new Set(verifiedDirect.map((s) => s.url));
         const merged = [...verifiedDirect];
