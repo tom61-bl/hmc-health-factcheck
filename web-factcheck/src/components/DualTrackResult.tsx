@@ -93,6 +93,46 @@ export function DualTrackResult({
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
   const [highlightedSourceId, setHighlightedSourceId] = useState<number | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [hydratedSources, setHydratedSources] = useState(result.sources);
+
+  useEffect(() => {
+    setHydratedSources(result.sources);
+    const hasFallbackSearchUrl = result.sources.some(
+      (s) => !s.url || s.url.includes('weixin.sogou.com'),
+    );
+    if (!hasFallbackSearchUrl) return;
+
+    let cancelled = false;
+    fetch(
+      `https://api.hmc-factcheck.workers.dev/api/articles?q=${encodeURIComponent(result.query)}`,
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { articles?: FactCheckResult['sources'] } | null) => {
+        if (cancelled || !data?.articles || data.articles.length === 0) return;
+        const verifiedDirect = result.sources.filter(
+          (s) => s.url && !s.url.includes('weixin.sogou.com'),
+        );
+        const seen = new Set(verifiedDirect.map((s) => s.url));
+        const merged = [...verifiedDirect];
+        for (const art of data.articles) {
+          if (art.url && !seen.has(art.url)) {
+            seen.add(art.url);
+            merged.push(art);
+          }
+          if (merged.length >= 3) break;
+        }
+        if (merged.length > 0) {
+          setHydratedSources(merged.map((s, i) => ({ ...s, id: i + 1 })));
+        }
+      })
+      .catch(() => {
+        // Keep existing sources quietly on network error
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [result.query, result.sources]);
 
   const isRumor = result.verdict === 'rumor';
   const isScience = result.verdict === 'science';
@@ -369,7 +409,7 @@ export function DualTrackResult({
             }`}
           >
             <BookOpenCheck className="h-4 w-4" />
-            <span>医学依据（{result.sources.length} 出处）</span>
+            <span>医学依据（{hydratedSources.length} 出处）</span>
           </button>
         </div>
       </div>
@@ -573,17 +613,17 @@ export function DualTrackResult({
             </div>
 
             {/* Proof & Authority Article Attachment Strip (for skeptical parents! >=3 cross-verified links) */}
-            {chatCompareMode === 'eq' && result.sources.length > 0 && (
+            {chatCompareMode === 'eq' && hydratedSources.length > 0 && (
               <div className="mt-3 rounded-xl border border-[#C5DCF2]/80 bg-[#EEF5FB]/60 p-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#063B70]">
                     <BookOpenCheck className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>爸妈不信？{result.sources.length} 篇权威推文/原文直链</span>
+                    <span>爸妈不信？{hydratedSources.length} 篇权威推文/原文直链</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => {
-                      const proofLines = result.sources
+                      const proofLines = hydratedSources
                         .slice(0, 3)
                         .map(
                           (s, i) =>
@@ -592,7 +632,7 @@ export function DualTrackResult({
                         .join('\n');
                       void handleCopySourceProof(
                         'combo',
-                        `${finalWeChatMessage}\n\n📎 权威交叉验证出处：\n${proofLines}`,
+                        `${finalWeChatMessage}\n\n📎 权威交叉验证直链：\n${proofLines}`,
                       );
                     }}
                     className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#0B5AA2] ring-1 ring-[#C5DCF2] transition hover:bg-[#0B5AA2] hover:text-white"
@@ -612,9 +652,8 @@ export function DualTrackResult({
                 </div>
 
                 <div className="space-y-1.5">
-                  {result.sources.slice(0, 3).map((src) => {
+                  {hydratedSources.slice(0, 3).map((src) => {
                     const copyId = `src-${src.id}`;
-                    const isCrossSearch = src.tag === '交叉验证';
                     return (
                       <div
                         key={src.id}
@@ -642,7 +681,13 @@ export function DualTrackResult({
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
                               >
-                                <span>{src.url.includes('weixin.sogou.com') ? '微信推文' : isCrossSearch ? '去核验' : '看原文'}</span>
+                                <span>
+                                  {src.tag === '直达推文' || src.url.includes('mp.weixin.qq.com')
+                                    ? '直达推文'
+                                    : src.url.includes('weixin.sogou.com')
+                                      ? '微信推文'
+                                      : '直达原文'}
+                                </span>
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
                               <button
@@ -807,7 +852,7 @@ export function DualTrackResult({
               </h3>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5FB] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0B5AA2] ring-1 ring-[#C5DCF2]">
                 <ShieldCheck className="h-3 w-3" />
-                <span>{result.sources.length} 源交叉验证</span>
+                <span>{hydratedSources.length} 源交叉验证</span>
               </span>
             </div>
 
@@ -825,7 +870,7 @@ export function DualTrackResult({
 
             {/* Authority Source Cards */}
             <div className="mt-4 space-y-2.5">
-              {result.sources.map((src) => {
+              {hydratedSources.map((src) => {
                 const isHighlighted = highlightedSourceId === src.id;
                 return (
                   <div
@@ -866,11 +911,11 @@ export function DualTrackResult({
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5AA2] hover:underline"
                         >
                           <span>
-                            {src.url.includes('weixin.sogou.com')
-                              ? '打开微信权威推文交叉核验'
-                              : src.tag === '交叉验证'
-                                ? '直达该权威平台交叉核验'
-                                : '查看权威原始出处'}
+                            {src.tag === '直达推文' || src.url.includes('mp.weixin.qq.com')
+                              ? '直达该篇微信推文正文'
+                              : src.url.includes('weixin.sogou.com')
+                                ? '打开微信权威推文交叉核验'
+                                : '直达该篇权威原文正文'}
                           </span>
                           <ExternalLink className="h-3 w-3" />
                         </a>

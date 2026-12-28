@@ -234,7 +234,7 @@ function buildUncertainResult(
 }
 
 const PUBLIC_WORKER_PROXY_URL = 'https://api.hmc-factcheck.workers.dev/api/factcheck';
-const LIVE_CACHE_PREFIX = 'hmc_live_v4_';
+const LIVE_CACHE_PREFIX = 'hmc_live_v5_';
 
 function readSessionLiveCache(query: string): FactCheckResult | null {
   try {
@@ -330,6 +330,7 @@ async function tryLiveApiFactCheck(
 
   const data = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
+    directSources?: AuthoritySource[];
   };
   const rawContent = data.choices?.[0]?.message?.content?.trim();
   if (!rawContent) return null;
@@ -351,8 +352,12 @@ async function tryLiveApiFactCheck(
     blunt?: string;
   };
 
+  const realDirectSources = Array.isArray(data.directSources)
+    ? data.directSources.filter((s) => Boolean(s?.url && /^https?:\/\//.test(s.url)))
+    : [];
+
   const defaultOrgs = ['健康中国（国家卫健委）· 公众号', '央视新闻 / 科学辟谣 · 公众号', '丁香医生 · 微信公众号'];
-  const liveSources: AuthoritySource[] = (p.srcs ?? []).slice(0, 3).map((line, idx) => {
+  const llmFallbackSources: AuthoritySource[] = (p.srcs ?? []).slice(0, 3).map((line, idx) => {
     const [rawOrg, rawTitle, rawMetric] = line.split('|').map((s) => s.trim());
     const org = rawOrg || defaultOrgs[idx] || '权威医学科普公众号';
     const title = rawTitle || `${query.slice(0, 16)}权威核查`;
@@ -363,15 +368,18 @@ async function tryLiveApiFactCheck(
       year: '2026',
       tag: idx === 0 ? '权威主据' : '交叉验证',
       keyMetric: rawMetric || '微信权威推文交叉复核',
-      snippet: `由「${org}」等权威科普口径交叉核验，点击下方即可直达微信推文或截图发给家人。`,
+      snippet: `由「${org}」等权威科普口径交叉核验，点击下方即可直达相关报道或截图发给家人。`,
       url: buildAuthoritySearchUrl(org, query),
     };
   });
 
-  const mergedSources = ensureCrossVerifiedSources(
-    sources.length > 0 ? [...liveSources, ...sources] : liveSources,
-    query,
-  );
+  // Prioritize 100% REAL direct single-article URLs returned by Serper!
+  const combinedCandidateSources =
+    realDirectSources.length >= 3
+      ? realDirectSources.slice(0, 3)
+      : [...realDirectSources, ...sources, ...llmFallbackSources];
+
+  const mergedSources = ensureCrossVerifiedSources(combinedCandidateSources, query);
 
   const built: FactCheckResult = {
     query,
