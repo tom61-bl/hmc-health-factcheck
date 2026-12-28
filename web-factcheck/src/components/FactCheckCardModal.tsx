@@ -58,10 +58,10 @@ export function FactCheckCardModal({
   const isRumor = result.verdict === 'rumor';
   const fileName =
     posterMode === 'youth'
-      ? `护眼识谣-对比战报-${result.matchedCaseId ?? 'custom'}.png`
+      ? `暖言辟谣-硬刚vs温柔-${result.matchedCaseId ?? 'custom'}.png`
       : isRumor
-        ? `护眼识谣-清朗辟谣卡-${result.matchedCaseId ?? 'custom'}.png`
-        : `护眼识谣-清朗科普卡-${result.matchedCaseId ?? 'custom'}.png`;
+        ? `暖言辟谣-长辈大字图-${result.matchedCaseId ?? 'custom'}.png`
+        : `暖言辟谣-长辈科普图-${result.matchedCaseId ?? 'custom'}.png`;
 
   const handleDownload = () => {
     if (!dataUrl) return;
@@ -76,7 +76,7 @@ export function FactCheckCardModal({
   };
 
   const handleCopySocialCaption = async () => {
-    const caption = `${result.contrast.socialShareHook}\n\n用《“护”眼识谣》直接生成不吵架的亲情嘴替和大字卡，扫码直达同款辟谣 👇\n${window.location.href}\n\n#大学生网络文化节# #争做校园好网民# #杭州医学院#`;
+    const caption = `${result.contrast.socialShareHook}\n\n用《暖言辟谣》直接生成不吵架的亲情嘴替和长辈大字图，扫码直达同款解释 👇\n${window.location.href}\n\n#大学生网络文化节# #争做校园好网民# #杭医青年#`;
     try {
       await navigator.clipboard.writeText(caption);
     } catch {

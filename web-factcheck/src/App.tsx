@@ -246,7 +246,7 @@ export default function App() {
       >
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4">
           <span className="font-bold text-[#063B70]">
-            杭州医学院护理专业 · 《“护”眼识谣》1925–2026 求真博爱
+            杭医青年 · 暖言辟谣
           </span>
           <span className="hidden sm:inline">·</span>
           <span>内置 {ALL_FACTCHECK_CASES.length} 大核验循证专题（科普参考不替代临床诊疗）</span>

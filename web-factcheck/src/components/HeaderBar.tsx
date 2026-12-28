@@ -33,17 +33,17 @@ export function HeaderBar({
           className="group flex min-w-0 items-center gap-2.5 text-left focus:outline-none"
           aria-label="返回首页"
         >
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-0.5 ring-1 ring-[#E6E3DC] transition-transform group-hover:scale-105">
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-2xs transition-transform group-hover:scale-105">
             <img
-              src="./assets/hmc-logo.png"
-              alt="杭州医学院官方校徽"
-              className="h-8 w-8 object-contain"
+              src="./assets/nuanyan-logo.png"
+              alt="暖言辟谣图标"
+              className="h-9 w-9 object-cover"
             />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="truncate text-base font-black tracking-tight text-[#063B70] sm:text-lg">
-                “护”眼识谣
+                暖言辟谣
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-[11px] theme-surface-transition ${

@@ -190,8 +190,8 @@ async function drawSharedFooter(
   const maxTextWidth = qrX - textX - 24;
 
   ctx.fillStyle = '#063B70';
-  ctx.font = `800 29px ${fontStack}`;
-  ctx.fillText('杭州医学院护理青年 · 1925–2026 求真博爱', textX, footerY + 72);
+  ctx.font = `800 32px ${fontStack}`;
+  ctx.fillText('杭医青年', textX, footerY + 72);
 
   ctx.fillStyle = '#374151';
   ctx.font = `600 22px ${fontStack}`;
@@ -309,7 +309,7 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
   ctx.textAlign = 'left';
 
   // Subtle diagonal watermark on body canvas
-  drawSoftWatermark(ctx, '杭州医学院 · “护”眼识谣', fontStack);
+  drawSoftWatermark(ctx, '杭医青年 · 暖言辟谣', fontStack);
 
   // 3. Hero Conclusion Float Card (overlaps curved header gracefully)
   const heroY = 240;
@@ -459,7 +459,7 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
     ctx,
     result,
     fontStack,
-    '《“护”眼识谣》不吵架劝住爸妈的高情商亲情嘴替',
+    '《暖言辟谣》不吵架劝住爸妈的高情商亲情嘴替',
     '扫码可看 3 篇权威原文出处 · 本图仅作家庭健康科普参考，不替代临床诊疗。',
   );
 
