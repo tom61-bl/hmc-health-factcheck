@@ -72,38 +72,6 @@ function drawEditorialPaperBg(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
-function drawTiltedStamp(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  text: string,
-  color: string,
-  fontStack: string,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate((-7 * Math.PI) / 180);
-  drawRoundedRect(ctx, -108, -34, 216, 68, 12);
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  drawRoundedRect(ctx, -100, -26, 200, 52, 8);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.fillStyle = color;
-  ctx.font = `900 32px ${fontStack}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 0, 2);
-  ctx.restore();
-  ctx.textAlign = 'left';
-}
-
 const NO_LINE_START_CHARS = new Set([
   '、',
   '，',
@@ -238,6 +206,49 @@ async function drawSharedFooter(
   });
 }
 
+function drawSoftWatermark(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  fontStack: string,
+): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.042)';
+  ctx.font = `700 28px ${fontStack}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let y = 300; y < 1220; y += 220) {
+    for (let x = 160; x < CARD_WIDTH; x += 360) {
+      ctx.save();
+      ctx.translate(x + (y % 440 === 300 ? 0 : 120), y);
+      ctx.rotate(-0.32);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+
+function drawSoftFloatCard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill = '#FFFFFF',
+): void {
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.065)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 8;
+  drawRoundedRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
+}
+
 async function renderElderCard(result: FactCheckResult): Promise<string> {
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH;
@@ -247,132 +258,209 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
 
   const isRumor = result.verdict === 'rumor';
   const isScience = result.verdict === 'science';
-  const accent = isRumor ? '#C81E1E' : isScience ? '#0B5AA2' : '#B45309';
-  const softBg = isRumor ? '#FDF2F2' : isScience ? '#EEF5FB' : '#FFFBEB';
-  const softBorder = isRumor ? '#F8CACA' : isScience ? '#C5DCF2' : '#FDE68A';
-  const stampText = isRumor ? '高危拦截' : isScience ? '科学靠谱' : '暂未收录';
+  const accent = isRumor ? '#D92D20' : isScience ? '#0B5AA2' : '#D97706';
+  const accentDark = isRumor ? '#B42318' : isScience ? '#063B70' : '#B45309';
+  const pageBg = isRumor ? '#FAF4F4' : isScience ? '#F3F6FB' : '#FAF7F0';
+  const badgeTint = isRumor ? '#FEE4E2' : isScience ? '#E0EEFA' : '#FEF3C7';
   const fontStack = '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 
-  drawEditorialPaperBg(ctx);
+  // 1. Soft pastel background (no harsh grid lines!)
+  ctx.fillStyle = pageBg;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
   ctx.textBaseline = 'middle';
 
-  // Top Newspaper Masthead Bar
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, CARD_WIDTH, 18);
+  // 2. Top Saturated Curved Banner (Dingxiang-style hero header)
+  ctx.save();
+  const grad = ctx.createLinearGradient(0, 0, CARD_WIDTH, 280);
+  grad.addColorStop(0, accent);
+  grad.addColorStop(1, accentDark);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(CARD_WIDTH, 0);
+  ctx.lineTo(CARD_WIDTH, 250);
+  ctx.quadraticCurveTo(CARD_WIDTH / 2, 296, 0, 250);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 
-  ctx.fillStyle = '#525B6B';
-  ctx.font = `700 24px ${fontStack}`;
-  ctx.fillText('“护”眼识谣 · 家庭大字健康快报', 56, 62);
+  // Top-center authority pill
+  const topPillText = `杭州医学院循证 · ${result.sources.length} 篇权威原文印证`;
+  ctx.font = `700 22px ${fontStack}`;
+  const pillW = Math.min(540, ctx.measureText(topPillText).width + 52);
+  drawRoundedRect(ctx, (CARD_WIDTH - pillW) / 2, 34, pillW, 42, 21);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.fillText(topPillText, CARD_WIDTH / 2, 55);
 
-  ctx.fillStyle = accent;
-  ctx.font = `800 24px ${fontStack}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(result.category, CARD_WIDTH - 56, 62);
+  // Giant Centered Verdict Title
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `900 54px ${fontStack}`;
+  const badgeTitle = wrapChineseText(ctx, result.verdictBadge, CARD_WIDTH - 120, 1)[0] ?? result.verdictBadge;
+  ctx.fillText(badgeTitle, CARD_WIDTH / 2, 126);
+
+  // Clean Centered Query Subtitle
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.font = `600 27px ${fontStack}`;
+  const querySub = wrapChineseText(ctx, `网传说法：“${result.query}”`, CARD_WIDTH - 130, 1)[0] ?? '';
+  ctx.fillText(querySub, CARD_WIDTH / 2, 192);
   ctx.textAlign = 'left';
 
-  ctx.fillStyle = '#14181F';
-  ctx.fillRect(56, 92, CARD_WIDTH - 112, 3);
+  // Subtle diagonal watermark on body canvas
+  drawSoftWatermark(ctx, '杭州医学院 · “护”眼识谣', fontStack);
 
-  // Giant Editorial Headline + Frameless Mascot Peeking on Right
+  // 3. Hero Conclusion Float Card (overlaps curved header gracefully)
+  const heroY = 240;
+  const heroH = 208;
+  drawSoftFloatCard(ctx, 48, heroY, CARD_WIDTH - 96, heroH, 28, '#FFFFFF');
+
+  // Top-center integrated ribbon tab
+  const ribW = 310;
+  const ribX = (CARD_WIDTH - ribW) / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(ribX, heroY);
+  ctx.lineTo(ribX + ribW, heroY);
+  ctx.lineTo(ribX + ribW - 18, heroY + 42);
+  ctx.quadraticCurveTo(ribX + ribW - 22, heroY + 46, ribX + ribW - 30, heroY + 46);
+  ctx.lineTo(ribX + 30, heroY + 46);
+  ctx.quadraticCurveTo(ribX + 22, heroY + 46, ribX + 18, heroY + 42);
+  ctx.closePath();
+  ctx.fillStyle = isRumor ? '#F04438' : isScience ? '#0B5AA2' : '#F59E0B';
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 22px ${fontStack}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    isRumor ? '✕ 一句话避开大坑' : isScience ? '✔ 一句话看懂真相' : '● 理性看待提醒',
+    CARD_WIDTH / 2,
+    heroY + 23,
+  );
+  ctx.restore();
+  ctx.textAlign = 'left';
+
+  // Conclusion headline + frameless peeking mascot
+  ctx.fillStyle = '#14181F';
+  ctx.font = `900 35px ${fontStack}`;
+  const headlineLines = wrapChineseText(ctx, result.verdictHeadline, 710, 3);
+  headlineLines.forEach((line, idx) => {
+    ctx.fillText(line, 84, heroY + 86 + idx * 46);
+  });
+
   const mascotPath = isRumor
     ? './assets/mascot/rumor.png'
     : isScience
       ? './assets/mascot/science.png'
       : './assets/mascot/thinking.png';
   const mascot = await loadImage(mascotPath);
-
-  ctx.fillStyle = accent;
-  ctx.font = `900 62px ${fontStack}`;
-  ctx.fillText(result.verdictBadge, 56, 158);
-
-  ctx.fillStyle = '#14181F';
-  ctx.font = `800 40px ${fontStack}`;
-  const headlineLines = wrapChineseText(ctx, result.verdictHeadline, 700, 3);
-  headlineLines.forEach((line, idx) => {
-    ctx.fillText(line, 56, 238 + idx * 54);
-  });
-
   if (mascot) {
-    ctx.drawImage(mascot, 795, 118, 225, 225);
+    ctx.drawImage(mascot, 824, heroY + 28, 172, 172);
   }
-  drawTiltedStamp(ctx, 895, 368, stampText, accent, fontStack);
 
-  // Original Claim Quote Strip
-  const quoteY = 420;
-  drawRoundedRect(ctx, 56, quoteY, CARD_WIDTH - 112, 134, 20);
-  ctx.fillStyle = softBg;
-  ctx.fill();
-  ctx.strokeStyle = softBorder;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
+  // 4. Three Independent Dingxiang-Style Action Cards (Left soft circle icon + Right bold title & elderly body)
+  const cardLabels = isRumor
+    ? [
+        { title: '第一，别照着做', icon: '✕', bg: '#FEE4E2', fg: '#D92D20' },
+        { title: '第二，原理在这', icon: '!', bg: '#FEF3C7', fg: '#D97706' },
+        { title: '第三，稳妥做法', icon: '✔', bg: '#DCFCE7', fg: '#15803D' },
+      ]
+    : [
+        { title: '第一，靠谱在哪', icon: '✔', bg: '#E0EEFA', fg: '#0B5AA2' },
+        { title: '第二，科学依据', icon: '★', bg: '#DCFCE7', fg: '#15803D' },
+        { title: '第三，日常建议', icon: '♥', bg: '#FEF3C7', fg: '#D97706' },
+      ];
 
-  ctx.fillStyle = accent;
-  ctx.font = `800 24px ${fontStack}`;
-  ctx.fillText('网传说法', 88, quoteY + 38);
+  let cardY = 470;
+  const cardH = 162;
+  const cardGap = 18;
 
-  ctx.fillStyle = '#14181F';
-  ctx.font = `700 32px ${fontStack}`;
-  const qLines = wrapChineseText(ctx, `“${result.query}”`, CARD_WIDTH - 184, 2);
-  qLines.forEach((line, idx) => {
-    ctx.fillText(line, 88, quoteY + 80 + idx * 42);
-  });
-
-  // 3 Ultra-Readable Elderly Key Points (Editorial Numbering)
-  const listY = 586;
-  drawRoundedRect(ctx, 56, listY, CARD_WIDTH - 112, 506, 24);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.strokeStyle = '#14181F';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.fillStyle = '#14181F';
-  ctx.font = `900 34px ${fontStack}`;
-  ctx.fillText('长辈记住这 3 句话', 92, listY + 54);
-
-  ctx.fillStyle = '#E6E3DC';
-  ctx.fillRect(92, listY + 86, CARD_WIDTH - 184, 2);
-
-  let py = listY + 144;
   result.cardSummaryPoints.slice(0, 3).forEach((pt, idx) => {
-    ctx.fillStyle = accent;
-    ctx.font = `900 46px ${fontStack}`;
-    ctx.fillText(`0${idx + 1}`, 92, py + 12);
+    const meta = cardLabels[idx] ?? cardLabels[0];
+    drawSoftFloatCard(ctx, 48, cardY, CARD_WIDTH - 96, cardH, 26, '#FFFFFF');
 
-    ctx.fillStyle = '#14181F';
-    ctx.font = `700 36px ${fontStack}`;
-    const wrapped = wrapChineseText(ctx, pt, CARD_WIDTH - 266, 2);
+    // Left soft pastel circle + bold icon
+    const cx = 122;
+    const cy = cardY + cardH / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+    ctx.fillStyle = meta.bg;
+    ctx.fill();
+
+    ctx.fillStyle = meta.fg;
+    ctx.font = `900 40px ${fontStack}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(meta.icon, cx, cy + 2);
+    ctx.textAlign = 'left';
+
+    // Right colored short title + large 31px elderly body
+    ctx.fillStyle = meta.fg;
+    ctx.font = `800 26px ${fontStack}`;
+    ctx.fillText(meta.title, 192, cardY + 42);
+
+    ctx.fillStyle = '#1F2937';
+    ctx.font = `700 31px ${fontStack}`;
+    const wrapped = wrapChineseText(ctx, pt, CARD_WIDTH - 276, 2);
     wrapped.forEach((line, lIdx) => {
-      ctx.fillText(line, 178, py + lIdx * 48);
+      ctx.fillText(line, 192, cardY + 88 + lIdx * 42);
     });
 
-    py += 124;
+    cardY += cardH + cardGap;
   });
 
-  // Authority Source Line
-  const srcY = 1120;
-  const sourceText = result.sources
-    .slice(0, 2)
-    .map((s) => `${s.organization}《${s.title}》`)
-    .join(' · ');
-  drawRoundedRect(ctx, 56, srcY, CARD_WIDTH - 112, 82, 16);
-  ctx.fillStyle = '#EEF5FB';
+  // 5. Signature Bottom Pink Clinical Safety Alert Box (Dingxiang-style red-line reminder!)
+  const alertY = 1018;
+  const alertH = 190;
+  drawRoundedRect(ctx, 48, alertY, CARD_WIDTH - 96, alertH, 24);
+  ctx.fillStyle = '#FFF0F2';
   ctx.fill();
-  ctx.strokeStyle = '#C5DCF2';
+  ctx.strokeStyle = '#FECDD3';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#063B70';
-  ctx.font = `700 25px ${fontStack}`;
-  const srcLines = wrapChineseText(ctx, `循证依据：${sourceText}`, CARD_WIDTH - 172, 1);
-  ctx.fillText(srcLines[0] ?? '循证依据：国家卫健委 / 权威临床指南', 86, srcY + 42);
+  // Red circle exclamation mark + bold alert title
+  ctx.beginPath();
+  ctx.arc(98, alertY + 46, 17, 0, Math.PI * 2);
+  ctx.fillStyle = '#E11D48';
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `900 24px ${fontStack}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('!', 98, alertY + 47);
+  ctx.textAlign = 'left';
+
+  const isHighRiskMed =
+    isRumor && /降压药|西柚|柚子|头孢|停药|放血/.test(result.query + result.verdictHeadline);
+  ctx.fillStyle = '#E11D48';
+  ctx.font = `900 29px ${fontStack}`;
+  ctx.fillText(
+    isHighRiskMed
+      ? '最最关键的：涉及用药安全，别私自停药或硬扛。'
+      : '最最关键的：不舒服别硬扛，及时问医生。',
+    126,
+    alertY + 46,
+  );
+
+  // Clean nursing tip + clinical bottom line
+  const cleanTip = result.nursingTip.replace(/^杭医护理贴士[：:]\s*/, '');
+  const fullAlertBody = `${cleanTip} 老年人与慢病患者涉及调药或症状加重时，请及时前往正规医院就诊。`;
+  ctx.fillStyle = '#9F1239';
+  ctx.font = `600 24px ${fontStack}`;
+  const alertLines = wrapChineseText(ctx, fullAlertBody, CARD_WIDTH - 156, 3);
+  alertLines.forEach((line, idx) => {
+    ctx.fillText(line, 80, alertY + 92 + idx * 34);
+  });
+
+  // Tiny subtle badge tint reference unused check guard
+  void badgeTint;
 
   await drawSharedFooter(
     ctx,
     result,
     fontStack,
     '《“护”眼识谣》不吵架劝住爸妈的高情商亲情嘴替',
-    '免责声明：本卡仅作家庭健康科普参考，不替代执业医师临床诊疗与处方。',
+    '扫码可看 3 篇权威原文出处 · 本图仅作家庭健康科普参考，不替代临床诊疗。',
   );
 
   return canvas.toDataURL('image/png');
