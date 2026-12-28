@@ -40,7 +40,6 @@ export function AgentPipelineViz({
   isRunning,
   elapsedMs,
   retrievedSources,
-  atomicPreview,
 }: AgentPipelineVizProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -71,7 +70,7 @@ export function AgentPipelineViz({
                 ? isParallelAgents
                   ? '双核并行：一边核对权威资料，一边写微信嘴替…'
                   : activeStep?.log || '正在翻资料核对并写微信嘴替…'
-                : `核查完成 · ${atomicPreview.length} 个要点 · ${retrievedSources.length} 篇原文交叉印证${
+                : `已核查 · ${retrievedSources.length} 篇原文交叉印证${
                     elapsedMs !== null && elapsedMs >= 100
                       ? ` · ${(elapsedMs / 1000).toFixed(1)}s`
                       : ' · 瞬时命中'

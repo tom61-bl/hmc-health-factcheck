@@ -34,6 +34,7 @@ interface DualTrackResultProps {
 
 const RECIPIENT_OPTIONS = ['爸妈', '妈', '爸', '家族群', '长辈'] as const;
 type RecipientOption = (typeof RECIPIENT_OPTIONS)[number];
+const RECIPIENT_STORAGE_KEY = 'hmc_factcheck_recipient_v1';
 
 const STYLE_DISPLAY_LABELS: Record<WeChatStyleKey, string> = {
   affectionate: '软一点哄着说',
@@ -95,7 +96,17 @@ export function DualTrackResult({
   onOpenApiModal,
 }: DualTrackResultProps) {
   const [selectedStyle, setSelectedStyle] = useState<WeChatStyleKey>('affectionate');
-  const [recipient, setRecipient] = useState<RecipientOption>('爸妈');
+  const [recipient, setRecipient] = useState<RecipientOption>(() => {
+    try {
+      const saved = localStorage.getItem(RECIPIENT_STORAGE_KEY);
+      if (saved && (RECIPIENT_OPTIONS as readonly string[]).includes(saved)) {
+        return saved as RecipientOption;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return '爸妈';
+  });
   const [isEditing, setIsEditing] = useState(false);
   const [editedText, setEditedText] = useState('');
   const [chatCompareMode, setChatCompareMode] = useState<'eq' | 'blunt'>('eq');
@@ -230,6 +241,15 @@ export function DualTrackResult({
     }
   };
 
+  const handleSelectRecipient = (opt: RecipientOption) => {
+    setRecipient(opt);
+    try {
+      localStorage.setItem(RECIPIENT_STORAGE_KEY, opt);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const handleToggleSpeech = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (isSpeaking) {
@@ -294,9 +314,9 @@ export function DualTrackResult({
       className="mx-auto mt-4 max-w-5xl space-y-4"
       data-verdict={result.verdict}
     >
-      {/* 1. Unified Editorial Verdict Header Card (clean warm-paper card with bold vermilion/blue accent stripe, never overpowering the mouthpiece!) */}
+      {/* 1. Unified Editorial Verdict Header Card (clean, zero clutter, single-row 3-col utility bar!) */}
       <div
-        className={`relative overflow-hidden rounded-2xl border bg-white p-4 shadow-xs sm:p-5 ${
+        className={`relative overflow-hidden rounded-2xl border bg-white p-3.5 shadow-xs sm:p-5 ${
           isRumor
             ? 'border-[#F8CACA]'
             : isScience
@@ -310,109 +330,117 @@ export function DualTrackResult({
           }`}
         />
 
-        <div className="flex items-start justify-between gap-3 pl-2">
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
-                  isRumor
-                    ? 'bg-[#FDF2F2] text-[#C81E1E] ring-1 ring-[#F8CACA]'
-                    : isScience
-                      ? 'bg-[#EEF5FB] text-[#0B5AA2] ring-1 ring-[#C5DCF2]'
-                      : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A]'
-                }`}
-              >
-                {isRumor ? (
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                ) : isScience ? (
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                ) : (
-                  <HelpCircle className="h-3.5 w-3.5" />
-                )}
-                <span>{result.verdictBadge}</span>
-              </span>
-              <span className="rounded-full bg-[#F9F8F6] px-2 py-0.5 text-[11px] font-semibold text-[#525B6B] ring-1 ring-[#E6E3DC]">
-                {result.category}
-              </span>
+        <div className="space-y-2 pl-2">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                    isRumor
+                      ? 'bg-[#FDF2F2] text-[#C81E1E] ring-1 ring-[#F8CACA]'
+                      : isScience
+                        ? 'bg-[#EEF5FB] text-[#0B5AA2] ring-1 ring-[#C5DCF2]'
+                        : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A]'
+                  }`}
+                >
+                  {isRumor ? (
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                  ) : isScience ? (
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  ) : (
+                    <HelpCircle className="h-3.5 w-3.5" />
+                  )}
+                  <span>{result.verdictBadge}</span>
+                </span>
+              </div>
+
+              {isHighRiskMed && (
+                <div className="inline-flex items-center gap-1 rounded-lg bg-[#FDF2F2] px-2 py-0.5 text-[11px] font-extrabold text-[#C81E1E] ring-1 ring-[#F8CACA]">
+                  <span>📞 涉及用药安全，建议直接打电话提醒</span>
+                </div>
+              )}
+
+              <h2 className="text-[15px] font-black leading-snug text-[#14181F] sm:text-xl">
+                {result.verdictHeadline}
+              </h2>
             </div>
 
-            {isHighRiskMed && (
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDF2F2] px-2.5 py-1 text-[11px] font-extrabold text-[#C81E1E] ring-1 ring-[#F8CACA]">
-                <span>📞 涉及用药安全，建议直接打电话提醒</span>
-              </div>
-            )}
-
-            <h2 className="text-base font-black leading-snug text-[#14181F] sm:text-xl">
-              {result.verdictHeadline}
-            </h2>
-
-            {result.verdict === 'uncertain' && (
-              <button
-                type="button"
-                onClick={onOpenApiModal}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7]"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>了解离线边界 / 开发者接入在线模型</span>
-              </button>
-            )}
-
-            {/* Quiet, Non-Duplicate Utility Row: Audio + Deep Share Link + Youth Poster */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={handleToggleSpeech}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E6E3DC] bg-[#F9F8F6] px-2.5 text-xs font-bold text-[#14181F] transition hover:border-[#0B5AA2]/40 hover:bg-[#EEF5FB]"
-                aria-label="适老化语音播报"
-              >
-                {isSpeaking ? (
-                  <>
-                    <Square className="h-3 w-3 fill-current text-[#C81E1E]" />
-                    <span>停止播报</span>
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>念给爸妈听</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E6E3DC] bg-[#F9F8F6] px-2.5 text-xs font-bold text-[#14181F] transition hover:border-[#0B5AA2]/40 hover:bg-[#EEF5FB]"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#15803D]" />
-                    <span className="text-[#15803D]">已复制链接</span>
-                  </>
-                ) : (
-                  <>
-                    <Link2 className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>转发这条</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onOpenCardModal('youth')}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E6E3DC] bg-[#F9F8F6] px-2.5 text-xs font-bold text-[#14181F] transition hover:border-[#C81E1E]/40 hover:bg-[#FDF2F2]"
-              >
-                <Flame className="h-3.5 w-3.5 text-[#C81E1E]" />
-                <span>硬刚vs温柔图</span>
-              </button>
+            <div className="shrink-0">
+              <MascotAvatar
+                mood={isRumor ? 'rumor' : isScience ? 'science' : 'thinking'}
+                size={56}
+                framed={false}
+              />
             </div>
           </div>
 
-          <div className="shrink-0 pt-0.5">
-            <MascotAvatar
-              mood={isRumor ? 'rumor' : isScience ? 'science' : 'thinking'}
-              size={64}
-              framed={false}
-            />
+          {result.verdict === 'uncertain' && (
+            <button
+              type="button"
+              onClick={onOpenApiModal}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7]"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>了解离线边界 / 开发者接入在线模型</span>
+            </button>
+          )}
+
+          {/* Crisp Single-Row 3-Column Utility Bar (zero ugly 2+1 wrapping!) */}
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button
+              type="button"
+              onClick={handleToggleSpeech}
+              className={`inline-flex h-8 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11px] font-bold transition active:scale-[0.97] sm:text-xs ${
+                isSpeaking
+                  ? 'border-[#F8CACA] bg-[#FDF2F2] text-[#C81E1E]'
+                  : 'border-[#E6E3DC] bg-[#F9F8F6] text-[#14181F] hover:border-[#0B5AA2]/40 hover:bg-[#EEF5FB]'
+              }`}
+              aria-label="适老化语音播报"
+            >
+              {isSpeaking ? (
+                <>
+                  <span className="inline-flex h-3 items-end gap-0.5" aria-hidden="true">
+                    <span className="h-2 w-0.5 animate-pulse rounded-full bg-[#C81E1E]" />
+                    <span className="h-3 w-0.5 animate-bounce rounded-full bg-[#C81E1E]" />
+                    <span className="h-1.5 w-0.5 animate-pulse rounded-full bg-[#C81E1E]" />
+                  </span>
+                  <Square className="h-2.5 w-2.5 fill-current text-[#C81E1E]" />
+                  <span>停止</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#0B5AA2]" />
+                  <span className="truncate">念给爸妈听</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#E6E3DC] bg-[#F9F8F6] px-1.5 text-[11px] font-bold text-[#14181F] transition hover:border-[#0B5AA2]/40 hover:bg-[#EEF5FB] active:scale-[0.97] sm:text-xs"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+                  <span className="truncate text-[#15803D]">已复制</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5 shrink-0 text-[#0B5AA2]" />
+                  <span className="truncate">转发这条</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenCardModal('youth')}
+              className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#E6E3DC] bg-[#F9F8F6] px-1.5 text-[11px] font-bold text-[#14181F] transition hover:border-[#C81E1E]/40 hover:bg-[#FDF2F2] active:scale-[0.97] sm:text-xs"
+            >
+              <Flame className="h-3.5 w-3.5 shrink-0 text-[#C81E1E]" />
+              <span className="truncate">硬刚vs温柔图</span>
+            </button>
           </div>
         </div>
       </div>
@@ -455,50 +483,24 @@ export function DualTrackResult({
             mobileTab === 'mouthpiece' ? 'flex' : 'hidden'
           }`}
         >
-          <div className="flex flex-1 flex-col rounded-2xl border border-[#E6E3DC] bg-white p-4 shadow-2xs sm:p-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
+          <div className="flex flex-1 flex-col rounded-2xl border border-[#E6E3DC] bg-white p-3.5 shadow-2xs sm:p-5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
                 <MascotAvatar
                   mood={copied ? 'celebrate' : chatCompareMode === 'blunt' ? 'rumor' : selectedStyle}
-                  size={46}
+                  size={40}
                 />
                 <div>
                   <h3 className="text-sm font-extrabold text-[#14181F] sm:text-base">
                     发给家人的不吵架嘴替
                   </h3>
-                  <p className="text-xs text-[#525B6B]">
+                  <p className="text-[11px] text-[#525B6B]">
                     {copied
                       ? '已复制！去《相亲相爱一家人》长按粘贴吧 👇'
-                      : '挑一句顺口的，点底部直接复制发群'}
+                      : '挑一句顺口的，轻点绿气泡即可复制发群'}
                   </p>
                 </div>
               </div>
-            </div>
-
-            {/* Compare Switcher: High-EQ vs Blunt Trap */}
-            <div className="mb-2.5 grid grid-cols-2 gap-1.5 rounded-xl bg-[#F9F8F6] p-1 ring-1 ring-[#E6E3DC]">
-              <button
-                type="button"
-                onClick={() => setChatCompareMode('eq')}
-                className={`min-h-[34px] rounded-lg px-2 py-1 text-xs font-extrabold transition ${
-                  chatCompareMode === 'eq'
-                    ? 'bg-white text-[#063B70] shadow-2xs ring-1 ring-[#C5DCF2]'
-                    : 'text-[#525B6B]'
-                }`}
-              >
-                ✨ 温柔这么回
-              </button>
-              <button
-                type="button"
-                onClick={() => setChatCompareMode('blunt')}
-                className={`min-h-[34px] rounded-lg px-2 py-1 text-xs font-extrabold transition ${
-                  chatCompareMode === 'blunt'
-                    ? 'bg-[#FDF2F2] text-[#C81E1E] shadow-2xs ring-1 ring-[#F8CACA]'
-                    : 'text-[#525B6B] hover:text-[#C81E1E]'
-                }`}
-              >
-                💥 千万别这么回
-              </button>
             </div>
 
             {chatCompareMode === 'eq' && (
@@ -515,7 +517,7 @@ export function DualTrackResult({
                           setSelectedStyle(key);
                           setCopied(false);
                         }}
-                        className={`min-h-[34px] rounded-lg border px-1.5 py-1 text-xs font-bold transition ${
+                        className={`min-h-[34px] rounded-lg border px-1.5 py-1 text-xs font-bold transition active:scale-[0.97] ${
                           isSelected
                             ? 'border-[#0B5AA2] bg-[#0B5AA2] text-white'
                             : 'border-[#E6E3DC] bg-[#F9F8F6] text-[#525B6B] hover:bg-white'
@@ -527,16 +529,16 @@ export function DualTrackResult({
                   })}
                 </div>
 
-                {/* 1-Tap Recipient Switcher */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                {/* 1-Tap Recipient Switcher (with localStorage memory!) */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="text-[11px] font-semibold text-[#525B6B]">称呼：</span>
                     {RECIPIENT_OPTIONS.map((opt) => (
                       <button
                         key={opt}
                         type="button"
-                        onClick={() => setRecipient(opt)}
-                        className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition ${
+                        onClick={() => handleSelectRecipient(opt)}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition active:scale-[0.97] ${
                           recipient === opt
                             ? 'bg-[#EEF5FB] text-[#0B5AA2] ring-1 ring-[#C5DCF2]'
                             : 'bg-[#F9F8F6] text-[#525B6B] hover:text-[#14181F]'
@@ -553,7 +555,7 @@ export function DualTrackResult({
                       if (!isEditing) setEditedText(computedMessage);
                       setIsEditing((prev) => !prev);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold text-[#0B5AA2] hover:bg-[#EEF5FB]"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold text-[#0B5AA2] hover:bg-[#EEF5FB] active:scale-[0.97]"
                   >
                     <Pencil className="h-3 w-3" />
                     <span>{isEditing ? '完成微调' : '微调话术'}</span>
@@ -562,13 +564,23 @@ export function DualTrackResult({
               </div>
             )}
 
-            {/* Realistic WeChat Preview Frame (Honest: NO fake scripted parent reply!) */}
-            <div className="mt-3 flex-1 overflow-hidden rounded-2xl border border-[#DDDAD2] bg-[#EDEDED]">
+            {/* Realistic WeChat Preview Frame (with embedded flip toggle in top-right!) */}
+            <div className="mt-2.5 flex-1 overflow-hidden rounded-2xl border border-[#DDDAD2] bg-[#EDEDED]">
               <div className="flex items-center justify-between border-b border-[#DCDCDC] bg-[#F7F7F7] px-3.5 py-2 text-xs font-bold text-[#14181F]">
-                <span>相亲相爱一家人</span>
-                <span className="text-[10px] font-semibold text-[#525B6B]">
-                  {chatCompareMode === 'blunt' ? '反面警示' : isEditing ? '编辑模式' : '微信预览'}
-                </span>
+                <span>相亲相爱一家人 (12)</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setChatCompareMode((prev) => (prev === 'eq' ? 'blunt' : 'eq'))
+                  }
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition active:scale-[0.97] ${
+                    chatCompareMode === 'blunt'
+                      ? 'bg-[#EEF5FB] text-[#0B5AA2] ring-1 ring-[#C5DCF2]'
+                      : 'bg-[#FDF2F2] text-[#C81E1E] ring-1 ring-[#F8CACA]'
+                  }`}
+                >
+                  {chatCompareMode === 'blunt' ? '✨ 切回温柔版 ⇄' : '💥 看硬刚雷区 ⇄'}
+                </button>
               </div>
 
               <div className="space-y-3 p-3.5">
@@ -627,9 +639,27 @@ export function DualTrackResult({
                           className="w-full rounded-xl rounded-tr-xs border-2 border-[#0B5AA2] bg-[#95EC69] p-3 text-sm leading-relaxed text-[#111827] focus:outline-none"
                         />
                       ) : (
-                        <div className="rounded-xl rounded-tr-xs bg-[#95EC69] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#111827]">
-                          {finalWeChatMessage}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyWeChat()}
+                          title="轻点气泡一键复制"
+                          className="group w-full cursor-pointer rounded-xl rounded-tr-xs bg-[#95EC69] px-3.5 py-2.5 text-left text-[13.5px] leading-relaxed text-[#111827] transition hover:brightness-[0.98] active:scale-[0.98]"
+                        >
+                          <p>{finalWeChatMessage}</p>
+                          <span className="mt-1 flex items-center justify-end gap-1 text-[10px] font-semibold text-[#166534]/75">
+                            {copied ? (
+                              <>
+                                <Check className="h-2.5 w-2.5" />
+                                <span>已复制</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-2.5 w-2.5" />
+                                <span>轻点复制</span>
+                              </>
+                            )}
+                          </span>
+                        </button>
                       )}
                     </div>
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#EEF5FB] p-0.5 ring-1 ring-[#C5DCF2]">
@@ -683,42 +713,40 @@ export function DualTrackResult({
                   </button>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {hydratedSources.slice(0, 3).map((src) => {
                     const copyId = `src-${src.id}`;
                     return (
                       <div
                         key={src.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C5DCF2]/70 bg-white px-2.5 py-2"
+                        className="rounded-lg border border-[#C5DCF2]/70 bg-white px-2.5 py-2"
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#14181F]">
-                            <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#0B5AA2] text-[10px] font-bold text-white">
-                              {src.id}
-                            </span>
-                            <span className="truncate">《{src.title}》</span>
-                          </div>
-                          <p className="mt-0.5 truncate text-[10px] text-[#525B6B]">
-                            {src.organization} · {src.year}
-                            {src.keyMetric ? ` · ${src.keyMetric}` : ''}
-                          </p>
+                        {/* Row 1: Full-width readable article title (zero 6-char truncation!) */}
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#14181F]">
+                          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#0B5AA2] text-[10px] font-bold text-white">
+                            {src.id}
+                          </span>
+                          <span className="truncate">《{src.title}》</span>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        {/* Row 2: Org + Year on left, Direct Link + Copy on right */}
+                        <div className="mt-1.5 flex items-center justify-between gap-2 pl-5">
+                          <span className="min-w-0 truncate text-[10px] font-medium text-[#525B6B]">
+                            {src.organization} · {src.year}
+                          </span>
+
                           {src.url && (
-                            <>
+                            <div className="flex shrink-0 items-center gap-1.5">
                               <a
                                 href={src.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#EEF5FB] px-2 py-0.5 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white active:scale-[0.97]"
                               >
                                 <span>
                                   {src.tag === '直达推文' || src.url.includes('mp.weixin.qq.com')
                                     ? '直达推文'
-                                    : src.url.includes('weixin.sogou.com')
-                                      ? '微信推文'
-                                      : '直达原文'}
+                                    : '直达原文'}
                                 </span>
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
@@ -730,7 +758,7 @@ export function DualTrackResult({
                                     `【${src.organization}】《${src.title}》：${src.url}`,
                                   )
                                 }
-                                className="inline-flex items-center gap-1 rounded-md border border-[#E6E3DC] bg-[#F9F8F6] px-2 py-1 text-[10px] font-bold text-[#374151] transition hover:border-[#0B5AA2]/40 hover:text-[#0B5AA2]"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#E6E3DC] bg-[#F9F8F6] px-2 py-0.5 text-[10px] font-bold text-[#374151] transition hover:border-[#0B5AA2]/40 hover:text-[#0B5AA2] active:scale-[0.97]"
                               >
                                 {copiedSourceKey === copyId ? (
                                   <>
@@ -744,7 +772,7 @@ export function DualTrackResult({
                                   </>
                                 )}
                               </button>
-                            </>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -961,22 +989,22 @@ export function DualTrackResult({
         </div>
       </div>
 
-      {/* Action Guidance Toast on Copy */}
+      {/* Top Action Guidance Toast on Copy (never obscures WeChat bubble or bottom bar!) */}
       {(copied || copiedSourceKey === 'combo') && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 lg:bottom-8">
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
           <div className="rounded-full bg-[#14181F]/92 px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md">
             已复制！去《相亲相爱一家人》长按粘贴吧 👇
           </div>
         </div>
       )}
 
-      {/* Mobile Fixed Thumb-Reach Action Bar (< lg) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E6E3DC] bg-white/95 px-3.5 py-2.5 shadow-[0_-4px_20px_rgba(20,24,31,0.06)] backdrop-blur-md lg:hidden">
+      {/* Mobile Fixed Thumb-Reach Action Bar with iPhone Safe-Area Support (< lg) */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E6E3DC] bg-white/95 px-3.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(20,24,31,0.06)] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2">
           <button
             type="button"
             onClick={handleCopyWeChat}
-            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white transition active:scale-[0.98] ${
+            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white transition active:scale-[0.97] ${
               copied ? 'bg-[#15803D]' : 'bg-[#0B5AA2]'
             }`}
           >
@@ -986,7 +1014,7 @@ export function DualTrackResult({
           <button
             type="button"
             onClick={() => onOpenCardModal('elder')}
-            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-[0.98] ${
+            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-[0.97] ${
               isRumor
                 ? 'border-[#F8CACA] bg-[#FDF2F2] text-[#C81E1E]'
                 : 'border-[#C5DCF2] bg-[#EEF5FB] text-[#063B70]'

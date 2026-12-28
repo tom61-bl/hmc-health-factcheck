@@ -207,10 +207,11 @@ export default function App() {
         onResetHome={handleResetHome}
       />
 
-      <main className="flex-1 px-3.5 pt-5 pb-8 sm:px-6 sm:pt-7 lg:pb-14">
+      <main className="flex-1 px-3.5 pt-3.5 pb-8 sm:px-6 sm:pt-6 lg:pb-14">
         <RumorInputBench
           query={query}
           isRunning={isRunning}
+          isCompact={hasStarted}
           activeVerdict={activeVerdict}
           recentQueries={recentQueries}
           onQueryChange={setQuery}

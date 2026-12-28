@@ -8,6 +8,7 @@ import { MascotCoach } from './MascotCoach';
 interface RumorInputBenchProps {
   query: string;
   isRunning: boolean;
+  isCompact?: boolean;
   activeVerdict: Verdict | null;
   recentQueries: string[];
   onQueryChange: (val: string) => void;
@@ -50,6 +51,7 @@ const SHORT_CHIP_LABELS: Record<string, string> = {
 export function RumorInputBench({
   query,
   isRunning,
+  isCompact = false,
   activeVerdict,
   recentQueries,
   onQueryChange,
@@ -110,6 +112,60 @@ export function RumorInputBench({
       : isScience
         ? '太棒啦！这次爸妈转的是真科普，快发句高情商夸夸给他们点个赞👍'
         : '把群里那句话贴下面，顺便点个「高血压吃柚子」先试试手感👇';
+
+  // Native-app compact single-row search bar once a query has started (reclaims ~210px vertical space!)
+  if (isCompact) {
+    return (
+      <section className="mx-auto max-w-5xl">
+        <form onSubmit={handleFormSubmit} className="relative">
+          <div
+            className={`flex items-center gap-2 rounded-2xl border bg-white px-3 py-1.5 shadow-2xs transition-all ${
+              isRumor
+                ? 'border-[#FECACA] focus-within:border-[#D92D20] focus-within:ring-2 focus-within:ring-[#D92D20]/10'
+                : 'border-[#E6E3DC] focus-within:border-[#0B5AA2] focus-within:ring-2 focus-within:ring-[#0B5AA2]/10'
+            }`}
+          >
+            <MessageSquareQuote className="h-4 w-4 shrink-0 text-[#0B5AA2]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              placeholder="换一句继续查，例如：喝醋软化血管…"
+              className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[#14181F] placeholder:text-[#94A3B8] focus:outline-none"
+            />
+            {query && !isRunning && (
+              <button
+                type="button"
+                onClick={() => onQueryChange('')}
+                className="rounded-md p-1 text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#475569]"
+                aria-label="清空输入"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={!query.trim() || isRunning}
+              className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-xl px-3 text-xs font-extrabold text-white transition active:scale-[0.97] disabled:opacity-50 ${
+                isRumor
+                  ? 'bg-[#D92D20] hover:bg-[#B91C1C]'
+                  : 'bg-[#0B5AA2] hover:bg-[#063B70]'
+              }`}
+            >
+              {isRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <>
+                  <span>再查</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-4xl">
