@@ -560,10 +560,10 @@ export function DualTrackResult({
                         </div>
                       )}
                     </div>
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-0.5 ring-1 ring-[#D1D5DB]">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#EEF5FB] p-0.5 ring-1 ring-[#C5DCF2]">
                       <img
-                        src="./assets/hmc-logo.png"
-                        alt="用户头像"
+                        src={`./assets/mascot/${selectedStyle}.png`}
+                        alt="护小青头像"
                         className="h-full w-full object-contain"
                       />
                     </div>
@@ -578,7 +578,7 @@ export function DualTrackResult({
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#063B70]">
                     <BookOpenCheck className="h-3.5 w-3.5 text-[#0B5AA2]" />
-                    <span>爸妈不信？{result.sources.length} 家权威交叉验证直链</span>
+                    <span>爸妈不信？{result.sources.length} 篇权威推文/原文直链</span>
                   </span>
                   <button
                     type="button"
@@ -642,7 +642,7 @@ export function DualTrackResult({
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
                               >
-                                <span>{isCrossSearch ? '去核验' : '看原文'}</span>
+                                <span>{src.url.includes('weixin.sogou.com') ? '微信推文' : isCrossSearch ? '去核验' : '看原文'}</span>
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
                               <button
@@ -865,7 +865,13 @@ export function DualTrackResult({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5AA2] hover:underline"
                         >
-                          <span>{src.tag === '交叉验证' ? '直达该权威平台交叉核验' : '查看权威原始出处'}</span>
+                          <span>
+                            {src.url.includes('weixin.sogou.com')
+                              ? '打开微信权威推文交叉核验'
+                              : src.tag === '交叉验证'
+                                ? '直达该权威平台交叉核验'
+                                : '查看权威原始出处'}
+                          </span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       </div>

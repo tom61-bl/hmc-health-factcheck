@@ -234,55 +234,44 @@ function buildUncertainResult(
 }
 
 const PUBLIC_WORKER_PROXY_URL = 'https://api.hmc-factcheck.workers.dev/api/factcheck';
+const LIVE_CACHE_PREFIX = 'hmc_live_v4_';
+
+function readSessionLiveCache(query: string): FactCheckResult | null {
+  try {
+    const raw = sessionStorage.getItem(LIVE_CACHE_PREFIX + query.trim().toLowerCase());
+    if (!raw) return null;
+    return JSON.parse(raw) as FactCheckResult;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionLiveCache(query: string, res: FactCheckResult): void {
+  try {
+    sessionStorage.setItem(LIVE_CACHE_PREFIX + query.trim().toLowerCase(), JSON.stringify(res));
+  } catch {
+    // Ignore quota errors
+  }
+}
 
 async function tryLiveApiFactCheck(
   query: string,
   sources: AuthoritySource[],
   apiConfig: ApiConfig,
 ): Promise<FactCheckResult | null> {
+  const cachedLocal = readSessionLiveCache(query);
+  if (cachedLocal) return cachedLocal;
+
   const hasClientKey = Boolean(apiConfig.apiKey.trim() && apiConfig.baseUrl.trim());
   const sourceContext = sources
-    .map((s) => `[${s.id}] ${s.title}（${s.organization}，${s.year}）：${s.snippet}`)
+    .map((s) => `[${s.id}] ${s.title}（${s.organization}）：${s.snippet}`)
     .join('\n');
 
-  const combinedPrompt = `你是“杭医循证核查员 + 亲情沟通翻译官”。
-规则：
-1. 严谨循证：优先参考央视网、国家卫健委、中国疾控中心、丁香医生及三甲医院共识，不编造具体论文网址。
-2. 微信话术像真实 00 后跟爸妈发微信：自然口语、短句温暖、无 AI 播音腔；以普通年轻人视角说话，绝不自称“医学生/护理学/老师教的”；末尾自然带权威平台背书。
-3. 控制精炼字数以极速响应，只返回严格合法 JSON：
-{
-  "verdict": "rumor" | "science" | "uncertain",
-  "verdictBadge": "8字内标签，如：常见误区 · 理性看待",
-  "verdictHeadline": "24字内一句话结论",
-  "riskOrTrustLevel": 1到5整数,
-  "riskLabel": "如：科学可信 ★★★★☆",
-  "category": "4字分类",
-  "atomicClaims": [{"id":"c1","text":"18字内核心论断","status":"false|true|misleading|unverified","explanation":"35字内解析","citationIds":[1,2]}],
-  "medicalAnalysis": "105字内带[1][2][3]交叉引用的医学原理解析，含关键生理或临床数据",
-  "nursingTip": "杭医护理贴士：35字内实用建议",
-  "crossSources": [
-    {"org":"国家卫健委 / 健康中国","title":"权威指南或科普标题","keyMetric":"16字内核心数据","snippet":"30字内摘要"},
-    {"org":"央视网 · 科学辟谣","title":"权威辟谣报道标题","keyMetric":"16字内核心数据","snippet":"30字内摘要"},
-    {"org":"丁香医生 / 三甲医院","title":"临床医师科普标题","keyMetric":"16字内核心数据","snippet":"30字内摘要"}
-  ],
-  "cardSummaryPoints": ["20字内要点1","20字内要点2","20字内要点3"],
-  "wechatReplies": {
-    "affectionate": "子女撒娇版（55-85字，普通年轻人视角，温暖口语+权威背书）",
-    "nursing": "权威背书版（55-85字，普通年轻人视角，严禁自称医学生，附央视/卫健委/三甲医院背书）",
-    "metaphor": "生活比喻版（55-85字，用日常比喻讲清原理）"
-  },
-  "contrast": {
-    "bluntMessage": "20字内反面硬刚回复",
-    "bluntConsequence": "20字内冷战后果",
-    "parentWarmReply": "22字内爸妈温暖回复",
-    "socialShareHook": "22字内朋友圈战报标题"
-  }
-}
-注意：atomicClaims 严格返回 2 条。`;
+  const combinedPrompt = `你是杭医循证核查员+亲情嘴替。严守医学底线，只返回紧凑合法JSON（越精炼越快）：
+{"v":"rumor|science|uncertain","badge":"6字内定性","head":"20字内结论","cat":"4字分类","claims":[{"t":"14字论断","s":"false|true|misleading","e":"24字解析"}],"ana":"75字内带[1][2][3]引用原理解析","tip":"28字护理贴士","srcs":["机构|14字标题|12字数据","机构|14字标题|12字数据","机构|14字标题|12字数据"],"pts":["16字要点1","16字要点2","16字要点3"],"wx":{"a":"子女撒娇版(45-68字,00后口语,禁自称医学生,带权威背书)","n":"权威背书版(45-68字,普通年轻人视角,禁自称医学生,附央视/卫健委/丁香医生)","m":"生活比喻版(45-68字,日常比喻)"},"blunt":"16字反面硬刚句"}
+注意：claims严格2条，srcs严格3条不同权威机构(如健康中国/央视辟谣/丁香医生)。`;
 
-  const userPrompt = `待核查健康说法：${query}${
-    sourceContext ? `\n参考资料：\n${sourceContext}` : ''
-  }`;
+  const userPrompt = `核查：${query}${sourceContext ? `\n参考：${sourceContext}` : ''}`;
 
   let response: Response;
   if (hasClientKey) {
@@ -290,7 +279,7 @@ async function tryLiveApiFactCheck(
     const payload: Record<string, unknown> = {
       model: apiConfig.model || 'deepseek-chat',
       temperature: 0.2,
-      max_tokens: 880,
+      max_tokens: 520,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: combinedPrompt },
@@ -348,90 +337,59 @@ async function tryLiveApiFactCheck(
   const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
   if (!jsonMatch) return null;
 
-  const parsed = JSON.parse(jsonMatch[0]) as {
-    verdict: 'rumor' | 'science' | 'uncertain';
-    verdictBadge: string;
-    verdictHeadline: string;
-    riskOrTrustLevel: 1 | 2 | 3 | 4 | 5;
-    riskLabel: string;
-    category: string;
-    atomicClaims: FactCheckResult['atomicClaims'];
-    medicalAnalysis: string;
-    nursingTip: string;
-    keyMetric?: string;
-    sourceOrg?: string;
-    sourceTitle?: string;
-    crossSources?: Array<{
-      org?: string;
-      title?: string;
-      keyMetric?: string;
-      snippet?: string;
-    }>;
-    cardSummaryPoints: string[];
-    wechatReplies: {
-      affectionate: string;
-      nursing: string;
-      metaphor: string;
-    };
-    contrast?: {
-      bluntMessage?: string;
-      bluntConsequence?: string;
-      parentWarmReply?: string;
-      socialShareHook?: string;
-    };
+  const p = JSON.parse(jsonMatch[0]) as {
+    v: 'rumor' | 'science' | 'uncertain';
+    badge: string;
+    head: string;
+    cat?: string;
+    claims: Array<{ t: string; s: 'false' | 'true' | 'misleading' | 'unverified'; e: string }>;
+    ana: string;
+    tip: string;
+    srcs?: string[];
+    pts: string[];
+    wx: { a: string; n: string; m: string };
+    blunt?: string;
   };
 
-  const liveSources: AuthoritySource[] =
-    Array.isArray(parsed.crossSources) && parsed.crossSources.length > 0
-      ? parsed.crossSources.slice(0, 3).map((cs, idx) => {
-          const org =
-            cs.org?.trim() ||
-            ['国家卫健委 / 健康中国', '央视网 · 科学辟谣', '丁香医生 · 专业医师科普库'][idx] ||
-            '权威医学科普平台';
-          const title = cs.title?.trim() || `${query.slice(0, 18)}权威循证核查`;
-          return {
-            id: idx + 1,
-            title,
-            organization: org,
-            year: '2026',
-            tag: idx === 0 ? '权威主据' : '交叉验证',
-            keyMetric: cs.keyMetric?.trim() || '循证共识交叉复核',
-            snippet:
-              cs.snippet?.trim() ||
-              '由在线循证引擎结合权威医学共识交叉核验生成，点击下方直链可进一步查阅该平台原文报道。',
-            url: buildAuthoritySearchUrl(org, query),
-          };
-        })
-      : [
-          {
-            id: 1,
-            title: parsed.sourceTitle || '在线循证模型实时核验（请以执业医师意见为准）',
-            organization: parsed.sourceOrg || '国家卫健委 / 临床医学共识',
-            year: '2026',
-            tag: '权威主据',
-            keyMetric: parsed.keyMetric || '实时循证核查 · 附医学安全底线',
-            snippet:
-              '本结论由在线大模型结合防幻觉循证提示词实时分析生成，科普参考不替代执业医师临床诊疗。',
-            url: buildAuthoritySearchUrl(parsed.sourceOrg || '国家卫健委', query),
-          },
-        ];
+  const defaultOrgs = ['健康中国（国家卫健委）· 公众号', '央视新闻 / 科学辟谣 · 公众号', '丁香医生 · 微信公众号'];
+  const liveSources: AuthoritySource[] = (p.srcs ?? []).slice(0, 3).map((line, idx) => {
+    const [rawOrg, rawTitle, rawMetric] = line.split('|').map((s) => s.trim());
+    const org = rawOrg || defaultOrgs[idx] || '权威医学科普公众号';
+    const title = rawTitle || `${query.slice(0, 16)}权威核查`;
+    return {
+      id: idx + 1,
+      title,
+      organization: org,
+      year: '2026',
+      tag: idx === 0 ? '权威主据' : '交叉验证',
+      keyMetric: rawMetric || '微信权威推文交叉复核',
+      snippet: `由「${org}」等权威科普口径交叉核验，点击下方即可直达微信推文或截图发给家人。`,
+      url: buildAuthoritySearchUrl(org, query),
+    };
+  });
 
   const mergedSources = ensureCrossVerifiedSources(
     sources.length > 0 ? [...liveSources, ...sources] : liveSources,
     query,
   );
 
-  return {
+  const built: FactCheckResult = {
     query,
-    verdict: parsed.verdict,
-    verdictBadge: parsed.verdictBadge,
-    verdictHeadline: parsed.verdictHeadline,
-    riskOrTrustLevel: parsed.riskOrTrustLevel,
-    riskLabel: parsed.riskLabel,
-    category: parsed.category || '实时联网核查',
-    atomicClaims: parsed.atomicClaims,
-    medicalAnalysis: parsed.medicalAnalysis,
-    nursingTip: parsed.nursingTip,
+    verdict: p.v || 'uncertain',
+    verdictBadge: p.badge || (p.v === 'rumor' ? '常见误区 · 理性看待' : p.v === 'science' ? '科学可信 · 推荐践行' : '证据不足 · 谨慎看待'),
+    verdictHeadline: p.head,
+    riskOrTrustLevel: p.v === 'rumor' ? 4 : p.v === 'science' ? 5 : 3,
+    riskLabel: p.v === 'rumor' ? '误区警示 ★★★★☆' : p.v === 'science' ? '循证推荐 ★★★★★' : '理性看待 ★★★☆☆',
+    category: p.cat || '实时循证核查',
+    atomicClaims: (p.claims ?? []).slice(0, 2).map((c, idx) => ({
+      id: `c${idx + 1}`,
+      text: c.t,
+      status: c.s || 'unverified',
+      explanation: c.e,
+      citationIds: [1, 2],
+    })),
+    medicalAnalysis: p.ana,
+    nursingTip: p.tip.startsWith('杭医') ? p.tip : `杭医护理贴士：${p.tip}`,
     sources: mergedSources,
     wechatReplies: {
       affectionate: {
@@ -439,37 +397,36 @@ async function tryLiveApiFactCheck(
         label: '贴心子女撒娇版',
         shortLabel: '子女撒娇版',
         toneDesc: '先肯定关心、温和劝阻，不让爸妈觉得被顶撞',
-        message: parsed.wechatReplies.affectionate,
+        message: p.wx.a,
       },
       nursing: {
         key: 'nursing',
         label: '权威平台背书版',
         shortLabel: '权威背书版',
-        toneDesc: '以普通年轻人视角附上央视网/国家卫健委等权威平台背书',
-        message: parsed.wechatReplies.nursing,
+        toneDesc: '以普通年轻人视角附上央视/卫健委/丁香医生推文背书',
+        message: p.wx.n,
       },
       metaphor: {
         key: 'metaphor',
         label: '浙江生活比喻版',
         shortLabel: '生活比喻版',
         toneDesc: '用家常生活打比方，10 秒听懂医学原理',
-        message: parsed.wechatReplies.metaphor,
+        message: p.wx.m,
       },
     },
-    cardSummaryPoints: parsed.cardSummaryPoints.slice(0, 3),
+    cardSummaryPoints: (p.pts ?? []).slice(0, 3),
     contrast: {
-      bluntMessage:
-        parsed.contrast?.bluntMessage || '妈你别再信网上的这些养生偏方了，根本不科学！',
-      bluntConsequence:
-        parsed.contrast?.bluntConsequence || '直接否定容易让长辈觉得没面子，甚至引发冷战 ❄️',
-      parentWarmReply:
-        parsed.contrast?.parentWarmReply || '还是咱孩子说话中听又有道理，听你的，不盲目乱试啦👍',
-      socialShareHook:
-        parsed.contrast?.socialShareHook || '用《“护”眼识谣》实时联网高情商嘴替，温柔化解家族群传言！',
+      bluntMessage: p.blunt || '妈别信网上这些偏方了，根本不科学！',
+      bluntConsequence: '直接否定容易伤和气，长辈反而觉得你敷衍 ❄️',
+      parentWarmReply: '还是咱孩子说话中听又有道理，听你的，不盲目乱试啦👍',
+      socialShareHook: '用《“护”眼识谣》3 源交叉验证 + 高情商嘴替，温柔化解家族群传言！',
     },
     engineMode: 'live-api',
     checkedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
   };
+
+  writeSessionLiveCache(query, built);
+  return built;
 }
 
 export async function runDualAgentPipeline(

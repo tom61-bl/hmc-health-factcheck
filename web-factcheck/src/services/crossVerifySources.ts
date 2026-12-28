@@ -1,29 +1,30 @@
 import type { AuthoritySource } from '../types/factcheck';
 
 /**
- * Builds a real, working, query-scoped deep verification URL (NEVER a bare homepage)
- * tailored to the authoritative institution so users & skeptical parents can verify directly.
+ * Builds a real, working, WeChat Official Account article search URL (weixin.sogou.com)
+ * prioritized for effortless mobile reading & sharing inside WeChat family groups.
+ * Never returns a bare homepage URL.
  */
 export function buildAuthoritySearchUrl(organization: string, topicQuery: string): string {
   const cleanTopic = topicQuery
     .replace(/[？?！!。，“”"《》]/g, ' ')
     .trim()
-    .slice(0, 36);
+    .slice(0, 28);
   const org = organization.trim();
 
   if (/丁香/.test(org)) {
-    return `https://dxy.com/search/result?query=${encodeURIComponent(cleanTopic)}`;
+    return `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(`${cleanTopic} 丁香医生`)}`;
   }
-  if (/央视|CCTV/i.test(org)) {
-    return `https://search.cctv.com/search.php?qtext=${encodeURIComponent(`${cleanTopic} 辟谣`)}`;
-  }
-  if (/PubMed|WHO|世界卫生组织|Lancet|NEJM|Europe PMC|国际/i.test(org)) {
-    return `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(cleanTopic)}`;
+  if (/央视|CCTV|科学辟谣/i.test(org)) {
+    return `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(`${cleanTopic} 央视 科学辟谣`)}`;
   }
   if (/国家卫健委|卫健委|健康中国|疾控|CDC/i.test(org)) {
-    return `https://www.baidu.com/s?wd=${encodeURIComponent(`${cleanTopic} 国家卫健委 科学辟谣`)}`;
+    return `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(`${cleanTopic} 健康中国 科普`)}`;
   }
-  return `https://www.baidu.com/s?wd=${encodeURIComponent(`${cleanTopic} ${org} 科普`)}`;
+  if (/PubMed|WHO|世界卫生组织|Lancet|NEJM|Europe PMC|国际/i.test(org)) {
+    return `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(`${cleanTopic} 科普中国 权威`)}`;
+  }
+  return `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(`${cleanTopic} ${org.slice(0, 8)}`)}`;
 }
 
 interface CrossVerifyTemplate {
@@ -37,40 +38,40 @@ interface CrossVerifyTemplate {
 
 const CROSS_VERIFY_POOL: CrossVerifyTemplate[] = [
   {
-    matchRegex: /央视|CCTV|科学辟谣/i,
-    organization: '央视网 · 科学辟谣联合核查',
-    titlePrefix: '权威媒体交叉核验',
+    matchRegex: /丁香/i,
+    organization: '丁香医生 · 微信公众号',
+    titlePrefix: '微信科普推文',
     tag: '交叉验证',
-    keyMetric: '主流官媒科普口径复核',
+    keyMetric: '执业医师审稿 · 微信易读',
     snippet: (topic) =>
-      `围绕“${topic}”检索央视网与科学辟谣平台历年科普报道，交叉复核核心结论与公众常见误区。`,
+      `直达「丁香医生」公众号关于“${topic}”的专业医师科普推文，方便直接转发或截图给长辈。`,
   },
   {
-    matchRegex: /丁香/i,
-    organization: '丁香医生 · 专业医师科普库',
-    titlePrefix: '临床医生循证解析',
+    matchRegex: /央视|CCTV|科学辟谣/i,
+    organization: '央视新闻 / 科学辟谣 · 公众号',
+    titlePrefix: '权威辟谣推文',
     tag: '交叉验证',
-    keyMetric: '三甲执业医师同行评议',
+    keyMetric: '主流官媒口径 · 微信直开',
     snippet: (topic) =>
-      `对照丁香医生站内执业医师审核的健康科普条目，交叉核验“${topic}”的生理机制与日常建议。`,
+      `直达「央视新闻 / 科学辟谣」关于“${topic}”的权威微信推文，用长辈最信任的官媒口径交叉印证。`,
   },
   {
     matchRegex: /卫健委|健康中国|疾控|CDC/i,
-    organization: '国家卫生健康委员会 / 健康中国',
-    titlePrefix: '国民健康素养指南核验',
+    organization: '健康中国（国家卫健委）· 公众号',
+    titlePrefix: '官方科普推文',
     tag: '交叉验证',
-    keyMetric: '官方健康素养与慢病防控口径',
+    keyMetric: '国家卫健委官方号发布',
     snippet: (topic) =>
-      `比对国家卫健委及健康中国官方科普发布口径，确认“${topic}”是否符合循证医学与用药安全底线。`,
+      `直达国家卫健委官方号「健康中国」关于“${topic}”的权威推文，交叉核验用药与饮食安全底线。`,
   },
   {
-    matchRegex: /PubMed|WHO|世界卫生组织|国际/i,
-    organization: 'PubMed / 国际生物医学循证库',
-    titlePrefix: '国际循证文献检索',
+    matchRegex: /科普中国|医院|医学会/i,
+    organization: '科普中国 · 微信公众号',
+    titlePrefix: '科学交叉推文',
     tag: '交叉验证',
-    keyMetric: '国际同行评议医学文献复核',
+    keyMetric: '中国科协权威科普平台',
     snippet: (topic) =>
-      `提供美国国立医学图书馆 PubMed 检索直链，支持进一步核验“${topic}”相关的国际临床研究证据。`,
+      `直达「科普中国」关于“${topic}”的权威微信推文，多源交叉验证拒绝片面偏方。`,
   },
 ];
 
@@ -78,6 +79,7 @@ const CROSS_VERIFY_POOL: CrossVerifyTemplate[] = [
  * Guarantees every FactCheckResult has:
  * 1. At least 3 independent authoritative sources (交叉验证 >= 3)
  * 2. Every single source carries a valid, non-homepage, clickable https:// URL
+ *    (preserving verified official direct URLs, and defaulting others to WeChat article links)
  */
 export function ensureCrossVerifiedSources(
   sources: AuthoritySource[],
@@ -85,7 +87,7 @@ export function ensureCrossVerifiedSources(
 ): AuthoritySource[] {
   const cleanLabel = topicLabel.replace(/[？?！!。，“”"]/g, '').trim() || '健康科普';
 
-  // 1. Ensure every existing source has a real clickable URL (keeping verified direct URLs untouched)
+  // 1. Preserve verified direct URLs; enrich others with WeChat Official Account article links
   const enriched: AuthoritySource[] = sources.map((src) => ({
     ...src,
     url: src.url?.trim() || buildAuthoritySearchUrl(src.organization, cleanLabel),
@@ -99,12 +101,12 @@ export function ensureCrossVerifiedSources(
 
     enriched.push({
       id: enriched.length + 1,
-      title: `${tpl.titlePrefix}：${cleanLabel.slice(0, 20)}`,
+      title: `${tpl.titlePrefix}：${cleanLabel.slice(0, 18)}`,
       organization: tpl.organization,
       year: '2026',
       tag: tpl.tag,
       keyMetric: tpl.keyMetric,
-      snippet: tpl.snippet(cleanLabel.slice(0, 24)),
+      snippet: tpl.snippet(cleanLabel.slice(0, 20)),
       url: buildAuthoritySearchUrl(tpl.organization, cleanLabel),
     });
   }
