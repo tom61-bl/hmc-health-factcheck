@@ -89,6 +89,7 @@ export function DualTrackResult({
   const [mobileTab, setMobileTab] = useState<'mouthpiece' | 'evidence'>('mouthpiece');
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedSourceKey, setCopiedSourceKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
   const [highlightedSourceId, setHighlightedSourceId] = useState<number | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -137,6 +138,12 @@ export function DualTrackResult({
     await copyTextSafely(shareUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2200);
+  };
+
+  const handleCopySourceProof = async (key: string, text: string) => {
+    await copyTextSafely(text);
+    setCopiedSourceKey(key);
+    setTimeout(() => setCopiedSourceKey((prev) => (prev === key ? null : prev)), 2200);
   };
 
   const handleFeedback = (vote: 'up' | 'down') => {
@@ -564,6 +571,136 @@ export function DualTrackResult({
                 )}
               </div>
             </div>
+
+            {/* Proof & Authority Article Attachment Strip (for skeptical parents!) */}
+            {chatCompareMode === 'eq' && result.sources.length > 0 && (
+              <div className="mt-3 rounded-xl border border-[#C5DCF2]/80 bg-[#EEF5FB]/60 p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#063B70]">
+                    <BookOpenCheck className="h-3.5 w-3.5 text-[#0B5AA2]" />
+                    <span>爸妈不信？附权威报道 / 出处直接甩群里</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const topSrc = result.sources[0];
+                      const proofSuffix = topSrc.url
+                        ? `\n\n📎 权威报道原文（${topSrc.organization}）：${topSrc.url}`
+                        : `\n\n📎 权威依据：${topSrc.organization}《${topSrc.title}》（${topSrc.year}）`;
+                      void handleCopySourceProof('combo', `${finalWeChatMessage}${proofSuffix}`);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#0B5AA2] ring-1 ring-[#C5DCF2] transition hover:bg-[#0B5AA2] hover:text-white"
+                  >
+                    {copiedSourceKey === 'combo' ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#15803D]" />
+                        <span className="text-[#15803D]">已复制合集</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>话术+出处一起复制</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  {result.sources.slice(0, 2).map((src) => {
+                    const copyId = `src-${src.id}`;
+                    return (
+                      <div
+                        key={src.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C5DCF2]/70 bg-white px-2.5 py-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#14181F]">
+                            <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#0B5AA2] text-[10px] font-bold text-white">
+                              {src.id}
+                            </span>
+                            <span className="truncate">《{src.title}》</span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[10px] text-[#525B6B]">
+                            {src.organization} · {src.year}
+                            {src.keyMetric ? ` · ${src.keyMetric}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {src.url ? (
+                            <>
+                              <a
+                                href={src.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
+                              >
+                                <span>看原文</span>
+                                <ExternalLink className="h-2.5 w-2.5" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopySourceProof(
+                                    copyId,
+                                    `【${src.organization}权威报道】《${src.title}》：${src.url}`,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-[#E6E3DC] bg-[#F9F8F6] px-2 py-1 text-[10px] font-bold text-[#374151] transition hover:border-[#0B5AA2]/40 hover:text-[#0B5AA2]"
+                              >
+                                {copiedSourceKey === copyId ? (
+                                  <>
+                                    <Check className="h-2.5 w-2.5 text-[#15803D]" />
+                                    <span className="text-[#15803D]">已复制</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Link2 className="h-2.5 w-2.5" />
+                                    <span>复制链接</span>
+                                  </>
+                                )}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopySourceProof(
+                                    copyId,
+                                    `参考权威依据：${src.organization}《${src.title}》（${src.year}）${src.keyMetric ? `，要点：${src.keyMetric}` : ''}`,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-[#E6E3DC] bg-[#F9F8F6] px-2 py-1 text-[10px] font-bold text-[#374151] transition hover:border-[#0B5AA2]/40 hover:text-[#0B5AA2]"
+                              >
+                                {copiedSourceKey === copyId ? (
+                                  <>
+                                    <Check className="h-2.5 w-2.5 text-[#15803D]" />
+                                    <span className="text-[#15803D]">已复制</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-2.5 w-2.5" />
+                                    <span>复制出处</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleCitationClick(src.id)}
+                                className="inline-flex items-center gap-0.5 rounded-md bg-[#EEF5FB] px-2 py-1 text-[10px] font-bold text-[#0B5AA2] transition hover:bg-[#0B5AA2] hover:text-white"
+                              >
+                                <span>看详情</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Honest Real-World Micro-Feedback Loop (replaces fake scripted parent reply!) */}
             {chatCompareMode === 'eq' && (

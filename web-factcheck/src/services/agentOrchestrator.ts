@@ -435,114 +435,164 @@ export async function runDualAgentPipeline(
 ): Promise<FactCheckResult> {
   let steps = createInitialPipelineSteps();
   const retrieval = retrieveEvidence(query);
-
-  // Step 1: Atomic Claim Decomposition (instant, zero artificial delay)
-  steps = updateStepList(steps, 'atomic', {
-    status: 'running',
-    log: '拆解核心主张与主体实体…',
-  });
-  callbacks.onStepUpdate(steps);
-
-  callbacks.onAtomicPreview(retrieval.atomicSegments);
-  steps = updateStepList(steps, 'atomic', {
-    status: 'done',
-    log: `已提取 ${retrieval.atomicSegments.length} 条关键论断`,
-  });
-  callbacks.onStepUpdate(steps);
-
-  // Step 2: RAG Authority Retrieval
-  steps = updateStepList(steps, 'rag', {
-    status: 'running',
-    log: retrieval.matchedCase
-      ? '检索内置 30 大权威循证专题库…'
-      : `本地 ${ALL_FACTCHECK_CASES.length} 专题未直接命中，直连在线循证引擎…`,
-  });
-  callbacks.onStepUpdate(steps);
-
   let activeSources = retrieval.retrievedSources;
-
-  callbacks.onSourcesRetrieved(activeSources);
-  steps = updateStepList(steps, 'rag', {
-    status: 'done',
-    log:
-      activeSources.length > 0
-        ? `命中 ${activeSources.length} 份权威循证依据`
-        : '本地未收录 → 交由在线模型实时核查',
-  });
-  callbacks.onStepUpdate(steps);
-
-  // Step 3: Agent 1 — Evidence Verification
   const shouldUseLiveApi = !retrieval.matchedCase;
 
-  steps = updateStepList(steps, 'agent1', {
+  if (!shouldUseLiveApi) {
+    // Instant local 30-topic curated KB hit (<0.1s, zero artificial delay)
+    callbacks.onAtomicPreview(retrieval.atomicSegments);
+    callbacks.onSourcesRetrieved(activeSources);
+    const localVerdict = retrieval.matchedCase!.result.verdict;
+    steps = steps.map((s) => {
+      if (s.id === 'atomic') {
+        return { ...s, status: 'done', log: `已提取 ${retrieval.atomicSegments.length} 条关键论断` };
+      }
+      if (s.id === 'rag') {
+        return { ...s, status: 'done', log: `命中 ${activeSources.length} 份权威循证依据` };
+      }
+      if (s.id === 'agent1') {
+        return {
+          ...s,
+          status: 'done',
+          log: localVerdict === 'rumor' ? '判定为【误区/高危谣言】' : '判定为【科学可信】',
+        };
+      }
+      return { ...s, status: 'done', log: '已生成 3 风格亲情嘴替与分享海报' };
+    });
+    callbacks.onStepUpdate(steps);
+
+    return normalizeCitations({
+      ...retrieval.matchedCase!.result,
+      query,
+      engineMode: 'demo',
+      matchType: retrieval.matchType,
+      matchNote:
+        retrieval.matchType === 'exact'
+          ? `精确命中内置循证专题《${retrieval.matchedCase!.shortTitle}》`
+          : `已为您匹配相关循证专题《${retrieval.matchedCase!.shortTitle}》（以下核查要点来自该专题权威口径）`,
+      matchedCaseId: retrieval.matchedCase!.id,
+      checkedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+    });
+  }
+
+  // Live API path: fire network request IMMEDIATELY at t=0 (zero artificial delay!),
+  // while animating a crisp waterfall (01 Parser -> 02 RAG -> 03 Agent 1 || 04 Agent 2 parallel glow)
+  const livePromise = tryLiveApiFactCheck(query, activeSources, apiConfig).catch(() => null);
+
+  // t = 0ms: Step 1 lights up
+  callbacks.onAtomicPreview(retrieval.atomicSegments);
+  steps = updateStepList(steps, 'atomic', {
     status: 'running',
-    log: shouldUseLiveApi
-      ? `正在请求在线模型 (${apiConfig.model || 'deepseek-chat'}) 实时循证分析…`
-      : '比对病理机制与权威实测数据…',
+    log: '正在拆解核心主张与主体实体…',
   });
   callbacks.onStepUpdate(steps);
 
-  let liveResult: FactCheckResult | null = null;
-  if (shouldUseLiveApi) {
-    const progressMessages = [
-      '正在检索权威医学共识与临床数据…',
-      '正在拆解核心要点并核对循证口径…',
-      '正在润色 3 风格高情商微信口语…',
-    ];
-    let msgIdx = 0;
-    const progressTimer = setInterval(() => {
-      msgIdx = (msgIdx + 1) % progressMessages.length;
-      steps = updateStepList(steps, 'agent1', {
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  let parallelInterval: ReturnType<typeof setInterval> | null = null;
+
+  // t = 220ms: Step 1 -> done, Step 2 (RAG) lights up
+  timers.push(
+    setTimeout(() => {
+      steps = updateStepList(steps, 'atomic', {
+        status: 'done',
+        log: `已提取 ${retrieval.atomicSegments.length} 条关键论断`,
+      });
+      steps = updateStepList(steps, 'rag', {
         status: 'running',
-        log: progressMessages[msgIdx],
+        log: `30 专题未直中 → 路由至云端循证通道…`,
       });
       callbacks.onStepUpdate(steps);
-    }, 1500);
+    }, 220),
+  );
 
-    try {
-      liveResult = await tryLiveApiFactCheck(query, activeSources, apiConfig);
-    } catch {
-      liveResult = null;
-    } finally {
-      clearInterval(progressTimer);
+  // t = 520ms: Step 2 -> done, Agent 1 & Agent 2 BOTH light up in PARALLEL!
+  timers.push(
+    setTimeout(() => {
+      steps = updateStepList(steps, 'rag', {
+        status: 'done',
+        log: '已接入云端权威共识核查',
+      });
+      steps = updateStepList(steps, 'agent1', {
+        status: 'running',
+        log: '核对国家卫健委/临床循证共识…',
+      });
+      steps = updateStepList(steps, 'agent2', {
+        status: 'running',
+        log: '同步编排 3 风格高情商微信口语…',
+      });
+      callbacks.onStepUpdate(steps);
+
+      const a1Logs = [
+        '核对国家卫健委/临床循证共识…',
+        '校验核心生理机制与数据依据…',
+        '复核医学安全底线与禁忌提示…',
+      ];
+      const a2Logs = [
+        '同步编排 3 风格高情商微信口语…',
+        '适配“爸妈/家族群”称呼语境…',
+        '提炼适老化大字报 3 条金句…',
+      ];
+      let tick = 0;
+      parallelInterval = setInterval(() => {
+        tick = (tick + 1) % a1Logs.length;
+        steps = updateStepList(steps, 'agent1', { status: 'running', log: a1Logs[tick] });
+        steps = updateStepList(steps, 'agent2', { status: 'running', log: a2Logs[tick] });
+        callbacks.onStepUpdate(steps);
+      }, 1200);
+    }, 520),
+  );
+
+  let liveResult: FactCheckResult | null = null;
+  try {
+    liveResult = await livePromise;
+  } finally {
+    timers.forEach((t) => clearTimeout(t));
+    if (parallelInterval) clearInterval(parallelInterval);
+  }
+
+  if (liveResult) {
+    activeSources = liveResult.sources;
+    callbacks.onSourcesRetrieved(activeSources);
+    if (liveResult.atomicClaims.length > 0) {
+      callbacks.onAtomicPreview(liveResult.atomicClaims.map((c) => c.text));
     }
-
-    if (liveResult) {
-      activeSources = liveResult.sources;
+  } else if (activeSources.length === 0) {
+    const liveLiterature = await fetchZeroKeyMedicalFallback(query);
+    if (liveLiterature.length > 0) {
+      activeSources = liveLiterature;
       callbacks.onSourcesRetrieved(activeSources);
-      if (liveResult.atomicClaims.length > 0) {
-        callbacks.onAtomicPreview(liveResult.atomicClaims.map((c) => c.text));
-      }
-    } else if (activeSources.length === 0) {
-      const liveLiterature = await fetchZeroKeyMedicalFallback(query);
-      if (liveLiterature.length > 0) {
-        activeSources = liveLiterature;
-        callbacks.onSourcesRetrieved(activeSources);
-      }
     }
   }
 
-  const finalVerdict = liveResult
-    ? liveResult.verdict
-    : retrieval.matchedCase
-      ? retrieval.matchedCase.result.verdict
-      : 'uncertain';
-
-  steps = updateStepList(steps, 'agent1', {
-    status: 'done',
-    log:
-      finalVerdict === 'rumor'
-        ? '判定为【误区/高危谣言】'
-        : finalVerdict === 'science'
-          ? '判定为【科学可信】'
-          : '判定为【暂未收录 · 诚实存疑】',
-  });
-  callbacks.onStepUpdate(steps);
-
-  // Step 4: Agent 2 — Empathy & Family Translation
-  steps = updateStepList(steps, 'agent2', {
-    status: 'done',
-    log: '已生成 3 风格亲情嘴替与分享海报',
+  const finalVerdict = liveResult ? liveResult.verdict : 'uncertain';
+  steps = steps.map((s) => {
+    if (s.id === 'atomic') {
+      return {
+        ...s,
+        status: 'done',
+        log: `已提取 ${liveResult?.atomicClaims.length || retrieval.atomicSegments.length} 条关键论断`,
+      };
+    }
+    if (s.id === 'rag') {
+      return {
+        ...s,
+        status: 'done',
+        log: activeSources.length > 0 ? `已汇集 ${activeSources.length} 份权威依据` : '已转入开放文献核查',
+      };
+    }
+    if (s.id === 'agent1') {
+      return {
+        ...s,
+        status: 'done',
+        log:
+          finalVerdict === 'rumor'
+            ? '判定为【误区/高危谣言】'
+            : finalVerdict === 'science'
+              ? '判定为【科学可信】'
+              : '判定为【暂未收录 · 诚实存疑】',
+      };
+    }
+    return { ...s, status: 'done', log: '已生成 3 风格亲情嘴替与分享海报' };
   });
   callbacks.onStepUpdate(steps);
 
@@ -551,21 +601,6 @@ export async function runDualAgentPipeline(
       ...liveResult,
       matchType: 'live-api',
       matchNote: `由在线模型 ${apiConfig.model}${apiConfig.enableWebSearch ? '（实时联网）' : ''} 针对您的原句实时生成`,
-    });
-  }
-
-  if (retrieval.matchedCase) {
-    return normalizeCitations({
-      ...retrieval.matchedCase.result,
-      query,
-      engineMode: 'demo',
-      matchType: retrieval.matchType,
-      matchNote:
-        retrieval.matchType === 'exact'
-          ? `精确命中内置循证专题《${retrieval.matchedCase.shortTitle}》`
-          : `已为您匹配相关循证专题《${retrieval.matchedCase.shortTitle}》（以下核查要点来自该专题权威口径）`,
-      matchedCaseId: retrieval.matchedCase.id,
-      checkedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
     });
   }
 

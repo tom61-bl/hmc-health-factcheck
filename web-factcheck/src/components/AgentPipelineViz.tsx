@@ -44,7 +44,9 @@ export function AgentPipelineViz({
 }: AgentPipelineVizProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const activeStep = steps.find((s) => s.status === 'running') ?? steps[steps.length - 1];
+  const runningSteps = steps.filter((s) => s.status === 'running');
+  const isParallelAgents = runningSteps.length >= 2;
+  const activeStep = runningSteps[0] ?? steps[steps.length - 1];
   const pipelineMascotMood: MascotMood = !isRunning
     ? 'celebrate'
     : activeStep?.id === 'agent1' || activeStep?.id === 'agent2'
@@ -66,7 +68,9 @@ export function AgentPipelineViz({
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-[#14181F]">
               {isRunning
-                ? activeStep?.log || '正在循证核查并生成亲情嘴替…'
+                ? isParallelAgents
+                  ? '双 Agent 并行协作：Agent 1 循证核查 ∥ Agent 2 亲情嘴替生成…'
+                  : activeStep?.log || '正在循证核查并生成亲情嘴替…'
                 : `双 Agent 循证完成 · 拆解 ${atomicPreview.length} 要点 · 依据 ${retrievedSources.length} 份来源${
                     elapsedMs !== null && elapsedMs >= 100
                       ? ` · ${(elapsedMs / 1000).toFixed(1)}s`
@@ -77,9 +81,18 @@ export function AgentPipelineViz({
         </div>
 
         {isRunning ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EEF5FB] px-2.5 py-0.5 text-[11px] font-bold text-[#0B5AA2]">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            <span>核查中</span>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              isParallelAgents
+                ? 'bg-gradient-to-r from-[#EEF5FB] to-[#FDF2F2] text-[#063B70] ring-1 ring-[#C5DCF2]'
+                : 'bg-[#EEF5FB] text-[#0B5AA2]'
+            }`}
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0B5AA2] opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0B5AA2]" />
+            </span>
+            <span>{isParallelAgents ? '双 Agent 并行' : '流水线启动'}</span>
           </span>
         ) : (
           <button
@@ -97,7 +110,7 @@ export function AgentPipelineViz({
         )}
       </div>
 
-      {/* Collapsible 4-Step Editorial Strip */}
+      {/* Collapsible 4-Step Waterfall + Parallel Multi-Agent Glow Strip */}
       <AnimatePresence initial={false}>
         {showDetails && (
           <motion.div
@@ -112,38 +125,77 @@ export function AgentPipelineViz({
                 const Icon = STEP_ICONS[step.id];
                 const isStepRunning = step.status === 'running';
                 const isStepDone = step.status === 'done';
+                const isAgent2 = step.id === 'agent2';
 
                 return (
-                  <div
+                  <motion.div
                     key={step.id}
-                    className={`rounded-xl border p-2 transition-colors sm:p-2.5 ${
+                    animate={
                       isStepRunning
-                        ? 'border-[#0B5AA2] bg-[#EEF5FB]'
+                        ? { scale: [1, 1.02, 1] }
+                        : { scale: 1 }
+                    }
+                    transition={
+                      isStepRunning
+                        ? { duration: 1.3, repeat: Infinity, ease: 'easeInOut' }
+                        : { duration: 0.2 }
+                    }
+                    className={`relative overflow-hidden rounded-xl border p-2 transition-all sm:p-2.5 ${
+                      isStepRunning
+                        ? isAgent2
+                          ? 'border-[#C81E1E]/60 bg-[#FDF2F2] ring-2 ring-[#C81E1E]/15 shadow-xs'
+                          : 'border-[#0B5AA2] bg-[#EEF5FB] ring-2 ring-[#0B5AA2]/15 shadow-xs'
                         : isStepDone
-                          ? 'border-[#E6E3DC] bg-[#F9F8F6]'
-                          : 'border-[#F0EDE6] bg-white opacity-60'
+                          ? 'border-[#C5DCF2]/70 bg-[#F9F8F6]'
+                          : 'border-[#F0EDE6] bg-white opacity-55'
                     }`}
                   >
+                    {/* Flowing Shimmer Beam on Active Cards */}
+                    {isStepRunning && (
+                      <motion.div
+                        initial={{ x: '-100%' }}
+                        animate={{ x: '200%' }}
+                        transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
+                        className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 w-1/2 ${
+                          isAgent2
+                            ? 'bg-gradient-to-r from-transparent via-[#C81E1E] to-transparent'
+                            : 'bg-gradient-to-r from-transparent via-[#0B5AA2] to-transparent'
+                        }`}
+                      />
+                    )}
+
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[10px] font-bold text-[#525B6B]">
+                      <span
+                        className={`text-[10px] font-extrabold ${
+                          isStepRunning
+                            ? isAgent2
+                              ? 'text-[#C81E1E]'
+                              : 'text-[#0B5AA2]'
+                            : 'text-[#525B6B]'
+                        }`}
+                      >
                         0{step.stepNumber}
                       </span>
                       {isStepRunning ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0B5AA2]" />
+                        <Loader2
+                          className={`h-3.5 w-3.5 animate-spin ${
+                            isAgent2 ? 'text-[#C81E1E]' : 'text-[#0B5AA2]'
+                          }`}
+                        />
                       ) : isStepDone ? (
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#0B5AA2]" />
                       ) : (
                         <Icon className="h-3.5 w-3.5 text-[#9CA3AF]" />
                       )}
                     </div>
-                    <div className="mt-1 text-[11px] font-bold text-[#14181F] sm:text-xs">
-                      <span className="sm:hidden">{SHORT_STEP_NAMES[step.id]}</span>
-                      <span className="hidden sm:inline">{step.title}</span>
+                    <div className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#14181F] sm:text-xs">
+                      <span className="truncate sm:hidden">{SHORT_STEP_NAMES[step.id]}</span>
+                      <span className="hidden truncate sm:inline">{step.title}</span>
                     </div>
-                    <p className="mt-0.5 hidden line-clamp-2 text-[11px] leading-snug text-[#525B6B] sm:block">
+                    <p className="mt-0.5 line-clamp-1 text-[10px] leading-snug text-[#525B6B] sm:line-clamp-2 sm:text-[11px]">
                       {step.log}
                     </p>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
