@@ -10,7 +10,11 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { AGENT_1_SYSTEM_PROMPT, AGENT_2_SYSTEM_PROMPT } from '../data/agentPrompts';
+import {
+  ARCHITECTURE_DISCLOSURE_NOTES,
+  LIVE_DUAL_ROLE_SYSTEM_PROMPT,
+} from '../data/agentPrompts';
+import { ALL_FACTCHECK_CASES } from '../services/ragEngine';
 import type { ApiConfig } from '../types/factcheck';
 
 interface ComplianceModalProps {
@@ -19,6 +23,8 @@ interface ComplianceModalProps {
   onSaveApiConfig: (cfg: ApiConfig) => void;
   onClose: () => void;
 }
+
+export const GUARDRAIL_TEST_COUNT = 66;
 
 export function ComplianceModal({
   isOpen,
@@ -84,14 +90,16 @@ export function ComplianceModal({
             <img
               src="./assets/hmc-logo.png"
               alt="杭州医学院校徽"
-              className="h-8 w-8 object-contain"
+              loading="eager"
+              decoding="sync"
+              className="h-9 w-9 shrink-0 rounded-full border border-[#E6E3DC] bg-white object-contain p-0.5"
             />
             <div>
               <h3 className="text-sm font-extrabold text-[#063B70] sm:text-base">
                 AI 合规透明与医学免责说明
               </h3>
               <p className="text-[11px] text-[#525B6B]">
-                杭州医学院护理专业 · 内置核验专题库 + 可选在线模型兜底
+                杭州医学院护理专业 · {ALL_FACTCHECK_CASES.length} 专题循证主库 + 同源在线兜底
               </p>
             </div>
           </div>
@@ -129,7 +137,7 @@ export function ComplianceModal({
             }`}
           >
             <Code2 className="h-3.5 w-3.5" />
-            双 Agent Prompt 公开
+            线上真实 Prompt 公开
           </button>
         </div>
 
@@ -143,17 +151,18 @@ export function ComplianceModal({
                   <span>如实披露：AI 应用边界与工程护栏（数智新技艺合规留痕）</span>
                 </div>
                 <p>
-                  本作品由杭州医学院护理专业学生团队独立设计与研发，采用<strong>“离线循证主库 + 云端安全代理”双轨混合架构</strong>：
+                  本作品由杭州医学院护理专业学生团队（杭医青年）独立设计与研发，采用
+                  <strong>“离线循证主库 + {ARCHITECTURE_DISCLOSURE_NOTES.backendVersion}”</strong>双轨混合架构：
                 </p>
                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-5">
                   <li>
-                    <strong>30 大高频专题（&lt;0.1s 瞬时响应）</strong>：经人工逐条核验国家卫健委、央视网、中国疾控中心及三甲医院权威原文，杜绝裸首页假出处；采用<strong>双因子实体匹配算法</strong>防泛化词错配（如“高血压吃西柚”与“感冒多喝水”）。
+                    <strong>{ALL_FACTCHECK_CASES.length} 大高频专题（&lt;0.1s 瞬时响应）</strong>：经团队人工核验国家卫健委、央视网、中国疾控中心及丁香医生公开资料；采用<strong>双因子主体实体匹配 + 问句极性消歧</strong>，防止泛化词错配与问句反转。
                   </li>
                   <li>
-                    <strong>任意冷门问题（4.4s 实时生成 / 0.6s 边缘缓存）</strong>：通过 Cloudflare Worker 服务端加密代理调用 DeepSeek-V3（JSON 模式 + 24 小时边缘缓存 + IP 防刷限流），前端零密钥暴露。
+                    <strong>任意冷门问题（约 2.6s–4.0s 实时生成 / ~0.4s 边缘缓存）</strong>：通过 Cloudflare Pages 同源 <code>_worker.js</code> 调用 DeepSeek-V3 执行<strong>单次双角色合流结构化推理</strong>（把求真核查与亲情转译合流为一次 JSON 推理，较串行多轮提速 5×+），并<strong>并行触发 <code>/api/articles</code> 相关性白名单检索</strong>，前端零密钥暴露。
                   </li>
                   <li>
-                    <strong>49 项自动化安全测试（CI 门禁）</strong>：内置 33 条正向命中 + 12 条高危/泛化黑名单 + 零裸首页外链 + 零越权自称医学生回归校验，每次上线自动通过。
+                    <strong>{GUARDRAIL_TEST_COUNT} 项自动化安全与防错配测试（Vitest CI 门禁）</strong>：覆盖高危用药提醒、枚举归一化、外链相关性过滤、长辈大字图去术语与第二人称视角校验、零裸首页与零旧名残留。
                   </li>
                 </ul>
               </div>
@@ -164,11 +173,11 @@ export function ComplianceModal({
                   <span>医学安全免责底线</span>
                 </div>
                 <p>
-                  本系统生成的辟谣解析、微信沟通话术及分享海报<strong>仅作家庭健康科普参考，不构成任何临床诊断、处方或医疗建议</strong>。涉及慢病调药、急危重症或个体化病情，请务必前往正规医院就诊或拨打 120。
+                  本系统生成的辟谣解析、微信沟通话术及长辈大字图<strong>仅作家庭健康科普参考，不构成任何临床诊断、处方或医疗建议</strong>。涉及慢病调药、中西药联用、急危重症或个体化病情，请务必前往正规医院就诊或拨打 120。
                 </p>
               </div>
 
-              {/* Quietly collapsed Developer/Custom API Drawer (hidden from ordinary users by default) */}
+              {/* Quietly collapsed Developer/Custom API Drawer */}
               <div className="rounded-xl border border-[#E6E3DC] bg-[#F9F8F6]">
                 <button
                   type="button"
@@ -248,23 +257,24 @@ export function ComplianceModal({
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div>
-                <h4 className="mb-1.5 text-xs font-extrabold text-[#063B70]">
-                  Agent 1 · 求真循证核查员（System Prompt）
-                </h4>
-                <pre className="max-h-44 overflow-auto rounded-xl border border-[#E6E3DC] bg-[#F9F8F6] p-3 text-xs leading-relaxed whitespace-pre-wrap text-[#374151]">
-                  {AGENT_1_SYSTEM_PROMPT}
-                </pre>
+            <div className="space-y-3.5">
+              <div className="rounded-xl border border-[#C5DCF2] bg-[#EEF5FB] p-3 text-[11px] leading-5 text-[#063B70]">
+                <strong>100% 与线上执行代码同源：</strong>
+                以下即为 <code>agentOrchestrator.ts</code> 实际发送至同源代理 <code>/api/factcheck</code> 的系统提示词（与 <code>/api/articles</code> 相关性原文检索并行运行），无任何“展示用假 Prompt”。
               </div>
               <div>
                 <h4 className="mb-1.5 text-xs font-extrabold text-[#063B70]">
-                  Agent 2 · 博爱亲情翻译官（System Prompt）
+                  LIVE_DUAL_ROLE_SYSTEM_PROMPT（双角色合流结构化推理）
                 </h4>
-                <pre className="max-h-44 overflow-auto rounded-xl border border-[#E6E3DC] bg-[#F9F8F6] p-3 text-xs leading-relaxed whitespace-pre-wrap text-[#374151]">
-                  {AGENT_2_SYSTEM_PROMPT}
+                <pre className="max-h-64 overflow-auto rounded-xl border border-[#E6E3DC] bg-[#F9F8F6] p-3 text-xs leading-relaxed whitespace-pre-wrap text-[#374151]">
+                  {LIVE_DUAL_ROLE_SYSTEM_PROMPT}
                 </pre>
               </div>
+              <ul className="list-disc space-y-1 pl-4 text-[11px] text-[#525B6B]">
+                {ARCHITECTURE_DISCLOSURE_NOTES.guardrailHighlights.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

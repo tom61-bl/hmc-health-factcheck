@@ -1,0 +1,13 @@
+
+> hmc-health-factcheck@2.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mC:/Users/lei/.gemini/antigravity/scratch/hmc-ai-sizheng/web-factcheck[39m
+
+ [32m✓[39m src/services/__tests__/ragEngine.test.ts [2m([22m[2m66 tests[22m[2m)[22m[32m 64[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m66 passed[39m[22m[90m (66)[39m
+[2m   Start at [22m 01:29:43
+[2m   Duration [22m 1.95s[2m (import 87%, transform 7%, tests 4%, worker 1%)[22m

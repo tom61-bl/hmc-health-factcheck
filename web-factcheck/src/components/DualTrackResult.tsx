@@ -24,6 +24,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { CardPosterMode, ClaimStatus, FactCheckResult, WeChatStyleKey } from '../types/factcheck';
+import { isFallbackSearchUrl } from '../services/crossVerifySources';
+import { prefetchDirectArticles } from '../services/agentOrchestrator';
 import { MascotAvatar } from './MascotCoach';
 
 interface DualTrackResultProps {
@@ -50,12 +52,24 @@ const HIGH_RISK_MED_CASE_IDS = new Set([
   'stroke-bloodletting',
 ]);
 
-function applyRecipientSalutation(message: string, recipient: RecipientOption): string {
-  const replaced = message.replace(
-    /^(爸妈|家人们|妈|爸|阿姨\/爸妈|叔婶|大伯阿姨|爸\/叔|家里长辈)/,
-    recipient === '家族群' ? '家人们' : recipient === '长辈' ? '叔叔阿姨' : recipient,
+const HIGH_RISK_MED_REGEX =
+  /降压药|降糖药|胰岛素|头孢|阿莫西林|阿司匹林|三七|华法林|他汀|抗凝|抗血小板|停药|放血|配伍|出血风险|布洛芬|西柚|柚子/;
+
+export function isHighRiskMedicationResult(result: Pick<FactCheckResult, 'verdict' | 'matchedCaseId' | 'query' | 'verdictHeadline'>): boolean {
+  if (result.verdict === 'science') return false;
+  return (
+    HIGH_RISK_MED_CASE_IDS.has(result.matchedCaseId ?? '') ||
+    HIGH_RISK_MED_REGEX.test(`${result.query} ${result.verdictHeadline}`)
   );
-  return replaced;
+}
+
+export function applyRecipientSalutation(message: string, recipient: RecipientOption): string {
+  const target = recipient === '家族群' ? '家人们' : recipient === '长辈' ? '叔叔阿姨' : recipient;
+  const prefixRe = /^(爸妈|家人们|妈|爸|叔叔阿姨|阿姨\/爸妈|叔婶|大伯阿姨|爸\/叔|家里长辈)/;
+  if (prefixRe.test(message.trim())) {
+    return message.trim().replace(prefixRe, target);
+  }
+  return `${target}，${message.trim()}`;
 }
 
 function ClaimStatusBadge({ status }: { status: ClaimStatus }) {
@@ -123,41 +137,30 @@ export function DualTrackResult({
 
   useEffect(() => {
     setHydratedSources(result.sources);
-    const needsDirectHydration = result.sources.some(
-      (s) =>
-        !s.url ||
-        s.url.includes('weixin.sogou.com') ||
-        s.url.includes('dxy.com/search') ||
-        s.url.includes('search.cctv.com') ||
-        s.url.includes('pubmed.ncbi.nlm.nih.gov/?term='),
-    );
+    const needsDirectHydration = result.sources.some((s) => isFallbackSearchUrl(s.url));
     if (!needsDirectHydration) return;
 
     let cancelled = false;
-    const articlesBase =
-      typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
-        ? ''
-        : 'https://hmc-health-factcheck.pages.dev';
-    fetch(`${articlesBase}/api/articles?q=${encodeURIComponent(result.query)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { articles?: FactCheckResult['sources'] } | null) => {
-        if (cancelled || !data?.articles || data.articles.length === 0) return;
-        const verifiedDirect = result.sources.filter(
-          (s) =>
-            s.url &&
-            !s.url.includes('weixin.sogou.com') &&
-            !s.url.includes('dxy.com/search') &&
-            !s.url.includes('search.cctv.com') &&
-            !s.url.includes('pubmed.ncbi.nlm.nih.gov/?term='),
-        );
+    prefetchDirectArticles(result.query)
+      .then((articles) => {
+        if (cancelled || articles.length === 0) return;
+        const verifiedDirect = result.sources.filter((s) => !isFallbackSearchUrl(s.url));
         const seen = new Set(verifiedDirect.map((s) => s.url));
         const merged = [...verifiedDirect];
-        for (const art of data.articles) {
+        for (const art of articles) {
           if (art.url && !seen.has(art.url)) {
             seen.add(art.url);
             merged.push(art);
           }
           if (merged.length >= 3) break;
+        }
+        // Keep remaining fallback slots if fewer than 3 direct articles passed strict relevance filter
+        for (const fallback of result.sources) {
+          if (merged.length >= 3) break;
+          if (fallback.url && !seen.has(fallback.url)) {
+            seen.add(fallback.url);
+            merged.push(fallback);
+          }
         }
         if (merged.length > 0) {
           setHydratedSources(merged.map((s, i) => ({ ...s, id: i + 1 })));
@@ -174,10 +177,7 @@ export function DualTrackResult({
 
   const isRumor = result.verdict === 'rumor';
   const isScience = result.verdict === 'science';
-  const isHighRiskMed =
-    isRumor &&
-    (HIGH_RISK_MED_CASE_IDS.has(result.matchedCaseId ?? '') ||
-      /降压药|头孢|停药|阿莫西林|放血/.test(result.query));
+  const isHighRiskMed = isHighRiskMedicationResult(result);
   const activeReply = result.wechatReplies[selectedStyle];
   const computedMessage = applyRecipientSalutation(activeReply.message, recipient);
   const finalWeChatMessage = isEditing ? editedText : computedMessage;
@@ -378,7 +378,7 @@ export function DualTrackResult({
             </div>
           </div>
 
-          {result.verdict === 'uncertain' && (
+          {result.matchType === 'uncertain' && (
             <div className="flex flex-wrap items-center gap-2">
               {onRetry && (
                 <button
@@ -761,7 +761,9 @@ export function DualTrackResult({
                                 <span>
                                   {src.tag === '直达推文' || src.url.includes('mp.weixin.qq.com')
                                     ? '直达推文'
-                                    : '直达原文'}
+                                    : isFallbackSearchUrl(src.url)
+                                      ? '权威检索'
+                                      : '直达原文'}
                                 </span>
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
@@ -988,8 +990,8 @@ export function DualTrackResult({
                           <span>
                             {src.tag === '直达推文' || src.url.includes('mp.weixin.qq.com')
                               ? '直达该篇微信推文正文'
-                              : src.url.includes('weixin.sogou.com')
-                                ? '打开微信权威推文交叉核验'
+                              : isFallbackSearchUrl(src.url)
+                                ? '前往权威平台交叉检索核验'
                                 : '直达该篇权威原文正文'}
                           </span>
                           <ExternalLink className="h-3 w-3" />

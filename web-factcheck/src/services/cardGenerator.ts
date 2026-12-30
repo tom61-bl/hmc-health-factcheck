@@ -1,9 +1,33 @@
-import QRCode from 'qrcode';
 import type { CardPosterMode, FactCheckResult } from '../types/factcheck';
 
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1440;
-const FALLBACK_PUBLIC_URL = 'https://tom61-bl.github.io/hmc-health-factcheck/';
+const FALLBACK_PUBLIC_URL = 'https://hmc-health-factcheck.pages.dev/';
+
+/**
+ * Converts child-oriented nursing tips into warm 2nd-person advice addressed directly to parents,
+ * and translates heavy clinical enzyme jargon into plain language for the 55+ elder poster.
+ */
+export function formatElderTip(rawTip: string): string {
+  return rawTip
+    .replace(/^杭医护理贴士[：:]\s*/, '')
+    .replace(/请立刻帮爸妈翻看药盒说明书[！!]?/g, '请立刻拿药盒对照说明书看一眼！')
+    .replace(/帮爸妈/g, '记得自己')
+    .replace(/推荐爸妈做/g, '平时可以做')
+    .replace(/提醒爸妈/g, '平时注意')
+    .replace(/给爸妈/g, '给自己')
+    .replace(/劝爸妈/g, '平时记得')
+    .trim();
+}
+
+export function simplifyElderText(raw: string): string {
+  return raw
+    .replace(/西柚（葡萄柚）会抑制肝药酶\s*CYP3A4，与“地平类”降压药同服极易引发低血压晕厥！/g, '吃“地平类”降压药别碰西柚！药效会突然翻倍，极易头晕摔跤！')
+    .replace(/肝药酶\s*CYP3A4/g, '肝脏代谢酶')
+    .replace(/抑制\s*CYP3A4\s*酶/g, '让降压药代谢变慢、药效翻倍')
+    .replace(/CYP3A4/g, '肝脏代谢酶')
+    .replace(/呋喃香豆素/g, '西柚里的特殊成分');
+}
 
 function getDeepLinkUrl(result: FactCheckResult): string {
   let base = FALLBACK_PUBLIC_URL;
@@ -161,6 +185,7 @@ async function drawSharedFooter(
   const qrX = CARD_WIDTH - qrSize - 56;
   const qrY = footerY + 28;
   try {
+    const { default: QRCode } = await import('qrcode');
     const qrDataUrl = await QRCode.toDataURL(getDeepLinkUrl(result), {
       width: qrSize * 2,
       margin: 1,
@@ -341,10 +366,11 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
   ctx.restore();
   ctx.textAlign = 'left';
 
-  // Conclusion headline + frameless peeking mascot
+  // Conclusion headline (elder-friendly plain language!) + frameless peeking mascot
   ctx.fillStyle = '#14181F';
   ctx.font = `900 35px ${fontStack}`;
-  const headlineLines = wrapChineseText(ctx, result.verdictHeadline, 710, 3);
+  const elderHeadline = simplifyElderText(result.verdictHeadline);
+  const headlineLines = wrapChineseText(ctx, elderHeadline, 710, 3);
   headlineLines.forEach((line, idx) => {
     ctx.fillText(line, 84, heroY + 86 + idx * 46);
   });
@@ -359,18 +385,24 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
     ctx.drawImage(mascot, 824, heroY + 28, 172, 172);
   }
 
-  // 4. Three Independent Dingxiang-Style Action Cards (Left soft circle icon + Right bold title & elderly body)
+  // 4. Three Independent Dingxiang-Style Action Cards (neutral aligned headings + plain elder text)
   const cardLabels = isRumor
     ? [
-        { title: '第一，别照着做', icon: '✕', bg: '#FEE4E2', fg: '#D92D20' },
-        { title: '第二，原理在这', icon: '!', bg: '#FEF3C7', fg: '#D97706' },
+        { title: '第一，核心提醒', icon: '✕', bg: '#FEE4E2', fg: '#D92D20' },
+        { title: '第二，为什么危险', icon: '!', bg: '#FEF3C7', fg: '#D97706' },
         { title: '第三，稳妥做法', icon: '✔', bg: '#DCFCE7', fg: '#15803D' },
       ]
-    : [
-        { title: '第一，靠谱在哪', icon: '✔', bg: '#E0EEFA', fg: '#0B5AA2' },
-        { title: '第二，科学依据', icon: '★', bg: '#DCFCE7', fg: '#15803D' },
-        { title: '第三，日常建议', icon: '♥', bg: '#FEF3C7', fg: '#D97706' },
-      ];
+    : isScience
+      ? [
+          { title: '第一，靠谱在哪', icon: '✔', bg: '#E0EEFA', fg: '#0B5AA2' },
+          { title: '第二，科学依据', icon: '★', bg: '#DCFCE7', fg: '#15803D' },
+          { title: '第三，日常建议', icon: '♥', bg: '#FEF3C7', fg: '#D97706' },
+        ]
+      : [
+          { title: '第一，重点提醒', icon: '!', bg: '#FEF3C7', fg: '#D97706' },
+          { title: '第二，风险与依据', icon: '★', bg: '#E0EEFA', fg: '#0B5AA2' },
+          { title: '第三，稳妥做法', icon: '✔', bg: '#DCFCE7', fg: '#15803D' },
+        ];
 
   let cardY = 470;
   const cardH = 162;
@@ -401,7 +433,7 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
 
     ctx.fillStyle = '#1F2937';
     ctx.font = `700 31px ${fontStack}`;
-    const wrapped = wrapChineseText(ctx, pt, CARD_WIDTH - 276, 2);
+    const wrapped = wrapChineseText(ctx, simplifyElderText(pt), CARD_WIDTH - 276, 2);
     wrapped.forEach((line, lIdx) => {
       ctx.fillText(line, 192, cardY + 88 + lIdx * 42);
     });
@@ -431,7 +463,9 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
   ctx.textAlign = 'left';
 
   const isHighRiskMed =
-    isRumor && /降压药|西柚|柚子|头孢|停药|放血/.test(result.query + result.verdictHeadline);
+    /降压药|降糖药|胰岛素|西柚|柚子|头孢|阿司匹林|三七|华法林|他汀|停药|放血|出血/.test(
+      result.query + result.verdictHeadline,
+    );
   ctx.fillStyle = '#E11D48';
   ctx.font = `900 29px ${fontStack}`;
   ctx.fillText(
@@ -442,9 +476,9 @@ async function renderElderCard(result: FactCheckResult): Promise<string> {
     alertY + 46,
   );
 
-  // Clean nursing tip + clinical bottom line
-  const cleanTip = result.nursingTip.replace(/^杭医护理贴士[：:]\s*/, '');
-  const fullAlertBody = `${cleanTip} 老年人与慢病患者涉及调药或症状加重时，请及时前往正规医院就诊。`;
+  // Clean elder-directed nursing tip (never talks to children on a poster meant for parents!)
+  const cleanTip = formatElderTip(result.nursingTip);
+  const fullAlertBody = `${cleanTip} 慢病调药或身体不适时，请及时前往正规医院就诊。`;
   ctx.fillStyle = '#9F1239';
   ctx.font = `600 24px ${fontStack}`;
   const alertLines = wrapChineseText(ctx, fullAlertBody, CARD_WIDTH - 156, 3);
@@ -484,10 +518,10 @@ async function renderYouthBattleCard(result: FactCheckResult): Promise<string> {
   ctx.fillStyle = '#14181F';
   ctx.fillRect(0, 0, CARD_WIDTH, 18);
 
-  // Editorial Masthead
+  // Editorial Masthead (Official Competition Tag)
   ctx.fillStyle = '#525B6B';
   ctx.font = `700 24px ${fontStack}`;
-  ctx.fillText('#大学生网络文化节#  #争做校园好网民#', 56, 64);
+  ctx.fillText('#大学生网络文化节#  @校园好网民  #暖言辟谣#', 56, 64);
 
   // Extreme-Contrast Magazine Headline
   ctx.fillStyle = '#C81E1E';
@@ -559,7 +593,7 @@ async function renderYouthBattleCard(result: FactCheckResult): Promise<string> {
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `800 25px ${fontStack}`;
-  ctx.fillText('✨ “护”眼高情商嘴替（生活比喻）', 108, y + 56);
+  ctx.fillText('✨ 《暖言辟谣》高情商嘴替（生活比喻）', 108, y + 56);
 
   drawRoundedRect(ctx, 88, y + 108, CARD_WIDTH - 176, 268, 22);
   ctx.fillStyle = '#95EC69';

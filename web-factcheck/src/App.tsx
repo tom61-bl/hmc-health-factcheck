@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AgentPipelineViz } from './components/AgentPipelineViz';
-import { ComplianceModal } from './components/ComplianceModal';
 import { DualTrackResult } from './components/DualTrackResult';
-import { FactCheckCardModal } from './components/FactCheckCardModal';
 import { HeaderBar } from './components/HeaderBar';
 import { RumorInputBench } from './components/RumorInputBench';
 import {
@@ -18,20 +16,22 @@ import type {
   PipelineStep,
 } from './types/factcheck';
 
-const ENV_API_KEY = (import.meta.env.VITE_DEFAULT_API_KEY as string | undefined) ?? '';
-const ENV_PRESET =
-  ((import.meta.env.VITE_DEFAULT_API_PRESET as ApiConfig['providerPreset'] | undefined) ??
-    'deepseek');
+const FactCheckCardModal = lazy(() =>
+  import('./components/FactCheckCardModal').then((m) => ({ default: m.FactCheckCardModal })),
+);
+const ComplianceModal = lazy(() =>
+  import('./components/ComplianceModal').then((m) => ({ default: m.ComplianceModal })),
+);
 
+// Security guardrail: NEVER inline client-side API keys into public static bundles.
+// All live queries route securely through our same-origin Cloudflare Pages `_worker.js` proxy (/api/factcheck).
 const DEFAULT_API_CONFIG: ApiConfig = {
-  mode: ENV_API_KEY ? 'live' : 'demo',
-  providerPreset: ENV_PRESET,
-  baseUrl:
-    (import.meta.env.VITE_DEFAULT_API_BASE_URL as string | undefined) ??
-    'https://api.deepseek.com/v1',
-  apiKey: ENV_API_KEY,
-  model: (import.meta.env.VITE_DEFAULT_API_MODEL as string | undefined) ?? 'deepseek-chat',
-  enableWebSearch: ENV_PRESET === 'zhipu',
+  mode: 'demo',
+  providerPreset: 'deepseek',
+  baseUrl: 'https://api.deepseek.com/v1',
+  apiKey: '',
+  model: 'deepseek-chat',
+  enableWebSearch: false,
 };
 
 const API_CONFIG_STORAGE_KEY = 'hmc_factcheck_api_config_v2';
@@ -268,19 +268,25 @@ export default function App() {
         </div>
       </footer>
 
-      <FactCheckCardModal
-        isOpen={isCardModalOpen}
-        initialMode={cardModalMode}
-        result={result}
-        onClose={() => setIsCardModalOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {isCardModalOpen && (
+          <FactCheckCardModal
+            isOpen={isCardModalOpen}
+            initialMode={cardModalMode}
+            result={result}
+            onClose={() => setIsCardModalOpen(false)}
+          />
+        )}
 
-      <ComplianceModal
-        isOpen={isComplianceOpen}
-        apiConfig={apiConfig}
-        onSaveApiConfig={handleSaveApiConfig}
-        onClose={() => setIsComplianceOpen(false)}
-      />
+        {isComplianceOpen && (
+          <ComplianceModal
+            isOpen={isComplianceOpen}
+            apiConfig={apiConfig}
+            onSaveApiConfig={handleSaveApiConfig}
+            onClose={() => setIsComplianceOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

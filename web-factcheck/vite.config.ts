@@ -9,7 +9,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
+          'vendor-react': ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
           'vendor-motion': ['framer-motion', 'lucide-react'],
           'knowledge-base': [
             './src/data/rumorKnowledgeBase.ts',

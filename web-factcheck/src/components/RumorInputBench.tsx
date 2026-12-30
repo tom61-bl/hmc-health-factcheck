@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, History, Loader2, MessageSquareQuote, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, History, ImageDown, Loader2, MessageCircleHeart, MessageSquareQuote, RefreshCw, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { EXTENDED_FACTCHECK_CASES } from '../data/extendedKnowledgeBase';
 import { PRESET_CASES } from '../data/rumorKnowledgeBase';
 import type { PresetCase, Verdict } from '../types/factcheck';
@@ -331,6 +331,63 @@ export function RumorInputBench({
           ))}
         </div>
       )}
+
+      {/* First-Screen Value Preview (fills bottom mobile viewport with zero clutter + 1-tap flagship demo) */}
+      <div className="mt-4 space-y-2.5">
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-[#E6E3DC] bg-white p-2.5 text-center shadow-2xs">
+            <div className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEF5FB] text-[#0B5AA2]">
+              <MessageCircleHeart className="h-4 w-4" />
+            </div>
+            <div className="text-[11px] font-extrabold text-[#14181F]">3 风格嘴替</div>
+            <div className="mt-0.5 text-[10px] text-[#64748B]">轻点气泡即复制</div>
+          </div>
+          <div className="rounded-xl border border-[#E6E3DC] bg-white p-2.5 text-center shadow-2xs">
+            <div className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF2F2] text-[#C81E1E]">
+              <ImageDown className="h-4 w-4" />
+            </div>
+            <div className="text-[11px] font-extrabold text-[#14181F]">长辈大字图</div>
+            <div className="mt-0.5 text-[10px] text-[#64748B]">无术语一眼看懂</div>
+          </div>
+          <div className="rounded-xl border border-[#E6E3DC] bg-white p-2.5 text-center shadow-2xs">
+            <div className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#15803D]">
+              <BookOpenCheck className="h-4 w-4" />
+            </div>
+            <div className="text-[11px] font-extrabold text-[#14181F]">3 篇真原文</div>
+            <div className="mt-0.5 text-[10px] text-[#64748B]">卫健委/央视/丁香</div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={isRunning}
+          onClick={() => {
+            const flagship = allRumors[0];
+            if (flagship) handlePresetClick(flagship);
+          }}
+          className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#F8CACA]/90 bg-gradient-to-r from-[#FDF2F2] via-white to-[#EEF5FB]/60 p-3 text-left shadow-2xs transition hover:border-[#D92D20]/50 active:scale-[0.99]"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#D92D20] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                <ShieldAlert className="h-3 w-3" />
+                护理临床高危示范
+              </span>
+              <span className="text-[10px] font-semibold text-[#64748B]">0.1s 瞬出</span>
+            </div>
+            <p className="mt-1 truncate text-xs font-extrabold text-[#14181F]">
+              “吃降压药期间吃西柚”怎么劝才不吵架？
+            </p>
+            <p className="mt-0.5 truncate text-[11px] text-[#525B6B]">
+              看高危电话提醒 · 温柔微信气泡 · 3 篇权威原文 · 大字海报
+            </p>
+          </div>
+          <span className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-[#C81E1E] ring-1 ring-[#F8CACA] transition group-hover:bg-[#C81E1E] group-hover:text-white">
+            <span>试一试</span>
+            <ArrowRight className="h-3 w-3" />
+          </span>
+        </button>
+      </div>
     </section>
   );
 }

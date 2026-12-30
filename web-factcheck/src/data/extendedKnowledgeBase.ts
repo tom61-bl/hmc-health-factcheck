@@ -283,13 +283,14 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
     sources: [
       {
         id: 105,
-        title: '骨头汤真能补钙吗？实测数据对比牛奶相差数十倍',
-        organization: '央视网（CCTV）· 丁香医生共识',
+        title: '骨头汤、鸡汤什么的，真的很「滋补」吗？',
+        organization: '丁香医生',
         year: '2024',
-        tag: '实测科普共识',
+        tag: '直达原文',
         keyMetric: '骨头汤含钙 2–4mg/100ml vs 牛奶 104mg/100ml',
         snippet:
           '骨头汤乳白色主要是乳化脂肪，含钙极低且嘌呤较高；高效补钙应首选乳制品、豆制品与深绿色蔬菜。',
+        url: 'https://dxy.com/article/8051',
       },
     ],
     affectionate:
@@ -783,13 +784,25 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
     sources: [
       {
         id: 115,
-        title: '发烧千万别捂汗和酒精擦浴！权威居家退热护理指南',
-        organization: '央视网健康（CCTV）· 国家卫健委科普',
+        title: '孩子发烧穿盖有讲究，警惕「捂汗退烧」！',
+        organization: '丁香医生',
         year: '2025',
-        tag: '急救护理共识',
+        tag: '直达原文',
         keyMetric: '严禁酒精擦浴与捂热 · 规范用单一退烧药',
         snippet:
-          '强行捂汗阻碍散热易致脱水与高热惊厥，酒精擦浴可致急性中毒；科学退热应适当减衣散热、补液并遵说明书规范用退热药。',
+          '强行捂汗阻碍散热易致脱水与高热惊厥，出汗是退烧阶段身体散热的结果，不是靠厚被子捂出来的。',
+        url: 'https://dxy.com/article/11721',
+      },
+      {
+        id: 1152,
+        title: '捂汗退烧、哪胖练哪这些“伪常识”你信过吗？',
+        organization: '央视网（CCTV）',
+        year: '2020',
+        tag: '直达原文',
+        keyMetric: '高烧捂汗阻碍散热 · 易致脱水缺氧',
+        snippet:
+          '高烧时捂汗会导致机体散热受阻、体温快速升高，引起代谢亢进，可能产生脱水、缺氧等症状。',
+        url: 'https://news.cctv.com/2020/10/14/ARTIHxpOuc0kej2yYsPsxhyz201014.shtml',
       },
     ],
     affectionate:
@@ -983,13 +996,14 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
     sources: [
       {
         id: 119,
-        title: '日行两万步、爬楼梯伤膝盖吗？骨科权威最佳步数科普',
-        organization: '央视网（CCTV）· 《柳叶刀》公共卫生研究',
+        title: '假期外出活动小心累坏膝盖！护膝做好这5点',
+        organization: '央视网（CCTV）',
         year: '2024',
-        tag: '骨科科普共识',
-        keyMetric: '60岁+ 最佳日行 6000–8000 步 · 下楼膝压 3–5 倍体重',
+        tag: '直达原文',
+        keyMetric: '60岁+ 最佳日行 6000–8000 步 · 避免盲目冲 2 万步',
         snippet:
           '过度暴走与频繁爬山爬楼会加速不可逆软骨磨损；60 岁以上老年人每日平地健走 6000–8000 步获益最佳。',
+        url: 'https://news.cctv.com/2024/05/03/ARTImsyO41H3ybh7aUPNyFV3240503.shtml',
       },
     ],
     affectionate:
@@ -1142,6 +1156,28 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
           '西柚含呋喃香豆素，可抑制 CYP3A4 代谢酶，与硝苯地平、非洛地平、尼莫地平等地平类降压药合用会增强降压作用，导致低血压甚至跌倒晕厥。',
         url: 'https://sxwjw.shaanxi.gov.cn/ywgz/gbbj/t_3278840.html',
       },
+      {
+        id: 1221,
+        title: '吃降压药的人，千万当心一种水果',
+        organization: '丁香医生',
+        year: '2024',
+        tag: '直达原文',
+        keyMetric: '西柚影响地平类降压药代谢 · 切勿同服',
+        snippet:
+          '西柚（葡萄柚）和部分降压药同服会影响药物代谢，导致血压骤降或诱发心脑血管意外。',
+        url: 'https://dxy.com/article/78987',
+      },
+      {
+        id: 1222,
+        title: '高血压患者慎吃柚子',
+        organization: '央视网健康（CCTV）',
+        year: '2024',
+        tag: '直达原文',
+        keyMetric: '服降压药期间远离西柚及西柚汁',
+        snippet:
+          '在服用降压药期间吃西柚或喝西柚汁，可能影响药物代谢与排泄，造成药物体内蓄积、血压骤降。',
+        url: 'https://jiankang.cctv.com/2024/09/27/ARTIv3ug1P3AoSPtQX444YZA240927.shtml',
+      },
     ],
     affectionate:
       '爸妈，快看一眼咱家降压药盒上有没有“地平”两个字呀！卫健委专门提醒过，吃“地平类”降压药千万别配西柚（葡萄柚），里面的成分会让药效突然翻倍，血压降太猛容易头晕摔跤！咱平时换苹果、雪梨、橘子吃更安心，吃完药可别图新鲜喝西柚汁啦❤️',
@@ -1154,9 +1190,9 @@ const EXTENDED_SPECS: CompactCaseSpec[] = [
     parentWarmReply: '哎呀多亏你提醒！我刚看药盒真有“硝苯地平”，以后买水果咱避开西柚改买苹果梨👍',
     socialShareHook: '救命级用药提醒！帮爸妈核对药盒“地平类”降压药，果断避开西柚配伍大坑！',
     cardPoints: [
-      '西柚含呋喃香豆素，抑制 CYP3A4 酶可持续 24–72 小时。',
-      '与硝苯地平/非洛地平等“地平类”降压药同服，易致低血压晕厥。',
-      '核对药盒说明书：服地平类及部分他汀期间远离西柚及西柚汁。',
+      '吃“地平类”降压药（如硝苯地平/非洛地平）期间，严禁吃西柚和喝西柚汁。',
+      '西柚会让降压药效突然翻倍并持续 1–3 天，错开几小时也不保险，极易头晕摔跤。',
+      '普通蜜柚风险较低但服药期也建议少吃，平时改吃苹果、雪梨、橘子更安心。',
     ],
   },
   {

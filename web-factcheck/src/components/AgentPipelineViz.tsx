@@ -68,9 +68,9 @@ export function AgentPipelineViz({
             <p className="truncate text-xs font-semibold text-[#14181F]">
               {isRunning
                 ? isParallelAgents
-                  ? '双核并行：一边核对权威资料，一边写微信嘴替…'
+                  ? '合流推理 + 并行检索：同时核查医学底线、写嘴替与找原文…'
                   : activeStep?.log || '正在翻资料核对并写微信嘴替…'
-                : `已核查 · ${retrievedSources.length} 篇原文交叉印证${
+                : `已核查 · ${retrievedSources.length} 源权威印证${
                     elapsedMs !== null && elapsedMs >= 100
                       ? ` · ${(elapsedMs / 1000).toFixed(1)}s`
                       : ' · 瞬时命中'
@@ -91,7 +91,7 @@ export function AgentPipelineViz({
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0B5AA2] opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0B5AA2]" />
             </span>
-            <span>{isParallelAgents ? '双 Agent 并行' : '流水线启动'}</span>
+            <span>{isParallelAgents ? '双角色合流+检索' : '流水线启动'}</span>
           </span>
         ) : (
           <button

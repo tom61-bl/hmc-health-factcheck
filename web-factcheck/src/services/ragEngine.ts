@@ -19,7 +19,7 @@ interface TopicMatchRule {
 }
 
 /**
- * Strict Two-Factor Subject-Entity + Context-Signal rules for all 24 topics.
+ * Strict Two-Factor Subject-Entity + Context-Signal rules for all curated topics (currently 31).
  * Prevents generic medical words ("高血压", "感冒", "发烧", "致癌", "牛奶", "补钙")
  * from ever causing dangerous false-positive matches.
  */
@@ -284,12 +284,37 @@ export function retrieveEvidence(input: string): RagRetrievalOutput {
   }
 
   if (bestCase && bestScore >= 6) {
+    // Polarity-aware disambiguation for walking-knees:
+    // "每天暴走两万步伤膝盖吗" is asking whether excessive walking hurts knees (TRUE / science),
+    // whereas "每天暴走两万步能磨结实/越走越长寿" is a FALSE rumor!
+    let resolvedCase = bestCase;
+    if (
+      bestCase.id === 'walking-knees' &&
+      /(伤膝盖|伤关节|磨膝盖|损膝盖|伤害膝盖)/.test(normalized) &&
+      !/(磨结实|越走越长寿|最锻炼|不伤膝盖|不会伤)/.test(normalized)
+    ) {
+      resolvedCase = {
+        ...bestCase,
+        expectedVerdict: 'science',
+        result: {
+          ...bestCase.result,
+          verdict: 'science',
+          verdictBadge: '科学属实 · 确实伤膝',
+          verdictHeadline:
+            '确实伤膝盖！膝关节软骨不可再生，盲目暴走 2 万步磨损极大，日行 6000–8000 步最佳。',
+          riskLabel: '科学提醒 ★★★★★',
+        },
+      };
+    }
+
     return {
       atomicSegments:
-        bestMatchType === 'exact' ? bestCase.result.atomicClaims.map((c) => c.text) : userSegments,
-      matchedCase: bestCase,
+        bestMatchType === 'exact'
+          ? resolvedCase.result.atomicClaims.map((c) => c.text)
+          : userSegments,
+      matchedCase: resolvedCase,
       matchType: bestMatchType,
-      retrievedSources: bestCase.result.sources,
+      retrievedSources: resolvedCase.result.sources,
       confidenceScore: Math.min(0.98, 0.78 + bestScore * 0.02),
     };
   }

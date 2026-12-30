@@ -76,7 +76,7 @@ export function FactCheckCardModal({
   };
 
   const handleCopySocialCaption = async () => {
-    const caption = `${result.contrast.socialShareHook}\n\n用《暖言辟谣》直接生成不吵架的亲情嘴替和长辈大字图，扫码直达同款解释 👇\n${window.location.href}\n\n#大学生网络文化节# #争做校园好网民# #杭医青年#`;
+    const caption = `${result.contrast.socialShareHook}\n\n用《暖言辟谣》直接生成不吵架的亲情嘴替和长辈大字图，扫码直达同款解释 👇\n${window.location.href}\n\n#大学生网络文化节# @校园好网民 #暖言辟谣# #杭医青年#`;
     try {
       await navigator.clipboard.writeText(caption);
     } catch {
