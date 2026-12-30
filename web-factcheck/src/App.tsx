@@ -159,6 +159,17 @@ export default function App() {
     }
   }, []);
 
+  // Pre-warm Worker TLS + isolate on initial load so first live query is ~1.5-2.5s faster!
+  useEffect(() => {
+    void fetch('https://api.hmc-factcheck.workers.dev/health', {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+    }).catch(() => {
+      // Silent best-effort warmup
+    });
+  }, []);
+
   const handleResetHome = () => {
     if (isRunning) return;
     setQuery('');

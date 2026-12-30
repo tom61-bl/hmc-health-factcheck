@@ -231,7 +231,7 @@ function buildUncertainResult(
 }
 
 const PUBLIC_WORKER_PROXY_URL = 'https://api.hmc-factcheck.workers.dev/api/factcheck';
-const LIVE_CACHE_PREFIX = 'hmc_live_v7_';
+const LIVE_CACHE_PREFIX = 'hmc_live_v9_';
 
 function readSessionLiveCache(query: string): FactCheckResult | null {
   try {
@@ -271,7 +271,7 @@ async function tryLiveApiFactCheck(
     const payload: Record<string, unknown> = {
       model: apiConfig.model || 'deepseek-chat',
       temperature: 0.2,
-      max_tokens: 360,
+      max_tokens: 280,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: combinedPrompt },
@@ -303,16 +303,23 @@ async function tryLiveApiFactCheck(
       body: JSON.stringify(payload),
     });
   } else {
-    response = await fetch(PUBLIC_WORKER_PROXY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemPrompt: combinedPrompt,
-        userPrompt,
-        cacheQuery: query.trim().toLowerCase(),
-        model: apiConfig.model || 'deepseek-chat',
-      }),
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4200);
+    try {
+      response = await fetch(PUBLIC_WORKER_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemPrompt: combinedPrompt,
+          userPrompt,
+          cacheQuery: query.trim().toLowerCase(),
+          model: apiConfig.model || 'deepseek-chat',
+        }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   if (!response.ok) {

@@ -179,6 +179,12 @@ const TOPIC_MATCH_RULES: Record<string, TopicMatchRule> = {
     primaryEntities: ['头孢', '甲硝唑', '替硝唑'],
     contextSignals: ['喝酒', '饮酒', '啤酒', '红酒', '白酒', '酒', '藿香正气', '双硫仑'],
   },
+  'cancer-incurable': {
+    exactPhrases: ['癌症得了就没救', '得癌就没救', '癌症就是绝症', '得了癌症就没救', '癌症治不好'],
+    primaryEntities: ['癌症', '肿瘤', '癌'],
+    contextSignals: ['没救', '绝症', '治不好', '放弃治疗', '活不了', '必死', '等死'],
+    excludeSignals: ['饿死', '隔夜', '微波炉', '豆浆', '味精', '鸡精', '手机', '辐射', '苏打水', '大蒜', '辣'],
+  },
 };
 
 export interface RagRetrievalOutput {

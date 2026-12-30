@@ -114,6 +114,7 @@ describe('High-Risk Clinical & Free-Input Golden Set (Positive Matches)', () => 
     ['老年人补充优质蛋白预防肌少症靠谱吗', 'elderly-protein-exercise', 'science'],
     ['老年人每年秋季打流感疫苗有必要吗', 'flu-vaccine-elderly', 'science'],
     ['成年人每天喝水1500毫升少量多次健康吗', 'daily-water-1500ml', 'science'],
+    ['癌症得了就没救了', 'cancer-incurable', 'rumor'],
   ];
 
   it.each(positiveCases)('matches "%s" -> %s (%s)', (query, expectedId, expectedVerdict) => {
