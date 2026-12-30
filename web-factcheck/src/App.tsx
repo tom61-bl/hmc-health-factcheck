@@ -245,6 +245,7 @@ export default function App() {
               result={result}
               onOpenCardModal={handleOpenCardModal}
               onOpenApiModal={() => setIsComplianceOpen(true)}
+              onRetry={(q) => void handleRunFactCheck(q)}
             />
           )}
         </div>

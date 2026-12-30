@@ -175,19 +175,21 @@ export function RumorInputBench({
           <Sparkles className="h-3 w-3 text-[#0B5AA2]" />
           <span>杭州医学院循证 · 专治家族群养生坑</span>
         </div>
-        <h1 className="text-xl font-black leading-tight tracking-tight text-[#0F172A] sm:text-3xl">
-          爸妈又转养生帖？1 秒生成
+        <h1 className="text-[22px] font-black leading-[1.28] tracking-tight text-[#0F172A] text-balance sm:text-3xl">
+          爸妈又转养生帖？
+          <br className="sm:hidden" />
+          <span className="sm:ml-1">1 秒生成</span>
           <span
             className={
               isRumor
-                ? 'ml-1 text-[#D92D20] theme-surface-transition'
-                : 'ml-1 text-[#0B5AA2] theme-surface-transition'
+                ? 'text-[#D92D20] theme-surface-transition'
+                : 'text-[#0B5AA2] theme-surface-transition'
             }
           >
             不吵架的亲情嘴替
           </span>
         </h1>
-        <p className="mt-1 text-[11px] font-medium text-[#525B6B] sm:text-xs">
+        <p className="mt-1.5 text-[11px] font-medium text-[#525B6B] sm:text-xs">
           查完直接发：微信嘴替 · 长辈大字图 · 慢速念给爸妈听
         </p>
       </div>

@@ -30,6 +30,7 @@ interface DualTrackResultProps {
   result: FactCheckResult;
   onOpenCardModal: (initialMode?: CardPosterMode) => void;
   onOpenApiModal: () => void;
+  onRetry?: (q: string) => void;
 }
 
 const RECIPIENT_OPTIONS = ['爸妈', '妈', '爸', '家族群', '长辈'] as const;
@@ -94,6 +95,7 @@ export function DualTrackResult({
   result,
   onOpenCardModal,
   onOpenApiModal,
+  onRetry,
 }: DualTrackResultProps) {
   const [selectedStyle, setSelectedStyle] = useState<WeChatStyleKey>('affectionate');
   const [recipient, setRecipient] = useState<RecipientOption>(() => {
@@ -360,7 +362,7 @@ export function DualTrackResult({
                 </div>
               )}
 
-              <h2 className="text-[15px] font-black leading-snug text-[#14181F] sm:text-xl">
+              <h2 className="text-[15px] font-black leading-snug text-[#14181F] text-balance sm:text-xl">
                 {result.verdictHeadline}
               </h2>
             </div>
@@ -375,14 +377,25 @@ export function DualTrackResult({
           </div>
 
           {result.verdict === 'uncertain' && (
-            <button
-              type="button"
-              onClick={onOpenApiModal}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7]"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>了解离线边界 / 开发者接入在线模型</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={() => onRetry(result.query)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B5AA2] px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#063B70] active:scale-[0.97]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>重新联网核查</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenApiModal}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7]"
+              >
+                <span>查看运行说明</span>
+              </button>
+            </div>
           )}
 
           {/* Crisp Single-Row 3-Column Utility Bar (zero ugly 2+1 wrapping!) */}

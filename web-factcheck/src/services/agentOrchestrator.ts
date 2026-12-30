@@ -168,11 +168,11 @@ function buildUncertainResult(
   return {
     query,
     verdict: 'uncertain',
-    verdictBadge: '冷门待核实 · 可开免费联网搜',
-    verdictHeadline: `本地 ${ALL_FACTCHECK_CASES.length} 专题库暂未收录该说法！严守医学底线拒绝硬凑，可一键开启免费联网核查。`,
+    verdictBadge: '网络波动 · 请点重试',
+    verdictHeadline: '刚才网络稍有延迟，未能完成实时核查！请点下方按钮一键重新联网。',
     riskOrTrustLevel: 3,
     riskLabel: '待联网核实 ★★★☆☆',
-    category: '循证防幻觉底线',
+    category: '网络重试提示',
     atomicClaims: atomicSegments.map((seg, idx) => ({
       id: `u${idx + 1}`,
       text: seg,
@@ -304,7 +304,7 @@ async function tryLiveApiFactCheck(
     });
   } else {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4200);
+    const timer = setTimeout(() => controller.abort(), 12000);
     try {
       response = await fetch(PUBLIC_WORKER_PROXY_URL, {
         method: 'POST',
@@ -566,19 +566,23 @@ export async function runDualAgentPipeline(
     if (parallelInterval) clearInterval(parallelInterval);
   }
 
-  if (liveResult) {
-    activeSources = liveResult.sources;
-    callbacks.onSourcesRetrieved(activeSources);
-    if (liveResult.atomicClaims.length > 0) {
-      callbacks.onAtomicPreview(liveResult.atomicClaims.map((c) => c.text));
-    }
-  } else if (activeSources.length === 0) {
-    const liveLiterature = await fetchZeroKeyMedicalFallback(query);
-    if (liveLiterature.length > 0) {
-      activeSources = liveLiterature;
+    if (liveResult) {
+      const normalizedLive = normalizeCitations({
+        ...liveResult,
+        matchType: 'live-api',
+        matchNote: `由在线模型 ${apiConfig.model}${apiConfig.enableWebSearch ? '（实时联网）' : ''} 针对您的原句实时生成`,
+      });
+      activeSources = normalizedLive.sources;
       callbacks.onSourcesRetrieved(activeSources);
+      callbacks.onAtomicPreview(normalizedLive.atomicClaims.map((c) => c.text));
+      liveResult = normalizedLive;
+    } else if (activeSources.length === 0) {
+      const liveLiterature = await fetchZeroKeyMedicalFallback(query);
+      if (liveLiterature.length > 0) {
+        activeSources = liveLiterature;
+        callbacks.onSourcesRetrieved(activeSources);
+      }
     }
-  }
 
   const finalVerdict = liveResult ? liveResult.verdict : 'uncertain';
   steps = steps.map((s) => {
