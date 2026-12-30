@@ -134,9 +134,11 @@ export function DualTrackResult({
     if (!needsDirectHydration) return;
 
     let cancelled = false;
-    fetch(
-      `https://api.hmc-factcheck.workers.dev/api/articles?q=${encodeURIComponent(result.query)}`,
-    )
+    const articlesBase =
+      typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+        ? ''
+        : 'https://hmc-health-factcheck.pages.dev';
+    fetch(`${articlesBase}/api/articles?q=${encodeURIComponent(result.query)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { articles?: FactCheckResult['sources'] } | null) => {
         if (cancelled || !data?.articles || data.articles.length === 0) return;

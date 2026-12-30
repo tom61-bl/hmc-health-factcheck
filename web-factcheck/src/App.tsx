@@ -159,11 +159,14 @@ export default function App() {
     }
   }, []);
 
-  // Pre-warm Worker TLS + isolate on initial load so first live query is ~1.5-2.5s faster!
+  // Pre-warm same-origin Pages Function on initial load (zero cross-domain TLS overhead!)
   useEffect(() => {
-    void fetch('https://api.hmc-factcheck.workers.dev/health', {
+    const healthUrl =
+      typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+        ? '/api/health'
+        : 'https://hmc-health-factcheck.pages.dev/api/health';
+    void fetch(healthUrl, {
       method: 'GET',
-      mode: 'cors',
       cache: 'no-store',
     }).catch(() => {
       // Silent best-effort warmup

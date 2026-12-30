@@ -230,8 +230,12 @@ function buildUncertainResult(
   };
 }
 
-const PUBLIC_WORKER_PROXY_URL = 'https://api.hmc-factcheck.workers.dev/api/factcheck';
-const LIVE_CACHE_PREFIX = 'hmc_live_v9_';
+const API_ORIGIN =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+    ? ''
+    : 'https://hmc-health-factcheck.pages.dev';
+const PUBLIC_WORKER_PROXY_URL = `${API_ORIGIN}/api/factcheck`;
+const LIVE_CACHE_PREFIX = 'hmc_live_v11_';
 
 function readSessionLiveCache(query: string): FactCheckResult | null {
   try {
